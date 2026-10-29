@@ -157,10 +157,10 @@
   // a still frame right away (the logo scene shows it mid-spin, the others mid-show)
   const first = () => list.forEach(c => paint(c, c.dataset.scene === 'pro-art' ? 4.2 : c.dataset.scene === 'curtain' ? 6.2 : c.dataset.scene === 'layout' ? 6 : 1.3));
   first(); addEventListener('resize', first);
-  if (still) return;
+  // Oct 28: Reduce Motion gets the low motion version, the same scenes at half speed
   let last = 0;
   (function frame(ms) {
-    if (!document.hidden && ms - last >= 40) { last = ms; vis.forEach(c => paint(c, ms / 1000)); }
+    if (!document.hidden && ms - last >= 40) { last = ms; vis.forEach(c => paint(c, ms / (still ? 2000 : 1000))); }
     requestAnimationFrame(frame);
   })(0);
 })();

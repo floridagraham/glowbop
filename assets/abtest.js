@@ -56,7 +56,7 @@
         <div class="btns"><a class="btn primary" data-ab="1" href="${X.demo}">Play it in the live demo</a> <a class="btn" href="/features.html#${X.feat}">See how it works →</a></div></div>
         <div class="media">${X.one || /^<figure class="dev/.test(X.media) ? X.media : '<div class="grid g2 mini">' + X.media + '</div>'}</div></div></div>`;
       tr.parentNode.insertBefore(s, tr.nextSibling);              // 🎄 Oct 22 (Graham: short and seasonal): the tree leads, the test feature follows the demo
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) s.querySelectorAll('video').forEach(x => { x.autoplay = false; x.pause(); });   // Oct 24 audit fix 5
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) s.querySelectorAll('video').forEach(x => { x.defaultPlaybackRate = 0.5; x.playbackRate = 0.5; x.addEventListener('play', () => { x.playbackRate = 0.5; }); });   // Oct 28: low motion version, half speed
     }
     // ✨ features: this version's section goes first
     const f = document.getElementById(X.feat), first = document.querySelector('.feat[data-cat]');

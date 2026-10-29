@@ -54,23 +54,23 @@
   const vids = [...document.querySelectorAll('video.gbv')];
   // 📱 phones and iPads: the whole first screen is a glowing LED wall behind the headline
   const bg = document.querySelector('.hero-bg video');
-  // Oct 24 design audit fix 5: Reduce Motion shows the still poster and nothing autoplays; recorded clips get a Play key instead
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    if (bg) { bg.autoplay = false; if (bg.dataset.poster) bg.poster = bg.dataset.poster; }
-    vids.forEach(v => {
-      v.autoplay = false; v.pause(); if (v.dataset.poster && !v.getAttribute('poster')) v.poster = v.dataset.poster;
-      const box = v.closest('figure'); if (!box || v.closest('a')) return;   // clips inside a link just show their still
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'vplay'; b.textContent = 'Play';
-      b.addEventListener('click', () => { if (v.paused) { v.muted = true; v.preload = 'auto'; v.play().catch(() => {}); b.textContent = 'Pause'; } else { v.pause(); b.textContent = 'Play'; } });
-      v.addEventListener('playing', () => v.classList.add('on'));
-      box.appendChild(b);
-    });
-    return;
-  }
+  // Oct 28 (Graham: "our animations run on anybody's phone, even if they have low motion"): Reduce Motion gets the
+  // low motion version, every clip still plays but at half speed, and recorded clips get a Pause key to stop it
+  const low = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (bg && bg.dataset.src) { bg.poster = bg.dataset.poster; bg.src = bg.dataset.src; vids.unshift(bg); }   // 🎄 Oct 22: every screen, the season's video (index.html picks it)
-  const play = v => { if (!v.paused) return; v.muted = true; try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
+  const play = v => { if (!v.paused || v._held) return; v.muted = true; try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
   vids.forEach(v => {
     v.muted = true; v.defaultMuted = true; v.playsInline = true; v.loop = true;
+    if (low) {
+      const slow = () => { v.defaultPlaybackRate = 0.5; v.playbackRate = 0.5; };
+      slow(); v.addEventListener('loadedmetadata', slow); v.addEventListener('play', slow);
+      const box = v.closest('figure');
+      if (box && !v.closest('a')) {   // clips inside a link stay a plain slow loop
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'vplay'; b.textContent = 'Pause';
+        b.addEventListener('click', () => { if (v._held) { v._held = false; play(v); b.textContent = 'Pause'; } else { v._held = true; v.pause(); b.textContent = 'Play'; } });
+        box.appendChild(b);
+      }
+    }
     v.addEventListener('playing', () => v.classList.add('on'));
     if (v.readyState >= 3 && !v.paused) v.classList.add('on');
   });
