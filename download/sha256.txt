@@ -1,1 +1,1 @@
-f767ac70542f3e85c18b010dd62e1da864606b7b11a4238aefb3fbe7aeb8cdc2  GlowBop-Setup.exe
+cf1ef88fbead87d9b8dcbc1acec11dbc686d98d53bf2101977b8ce3113305c7a  GlowBop-Setup.exe
