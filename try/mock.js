@@ -877,14 +877,14 @@
   const MOODS = ['Party', 'Workout', 'Chill', 'Focus', 'Feel good', 'Romance', 'Dance & electronic', 'Hip-hop', 'Pop', 'Latin', 'Rock', 'Throwback'];
 
   // ======================================================================= 💡 the pretend lights: two Twinkly curtains side by side
-  const DEVS = [{id: 'twinkly-192.168.0.164', name: 'Left curtain', ip: '192.168.0.164', x0: 0}, {id: 'twinkly-192.168.0.165', name: 'Right curtain', ip: '192.168.0.165', x0: 20}];
+  const DEVS = [{id: 'twinkly-192.168.0.50', name: 'Left curtain', ip: '192.168.0.50', x0: 0}, {id: 'twinkly-192.168.0.51', name: 'Right curtain', ip: '192.168.0.51', x0: 20}];
   const DEV_ON = {};
   function lightsInfo() {
     const pts = DEVS.map(d => { const x = [], y = []; for (let r = 0; r < H; r++) for (let c = 0; c < 20; c++) { x.push(d.x0 + c); y.push(r); } return {id: d.id, x, y, group: 'g1'}; });
     return {layout: 'canvas', canvas: [W, H], https: '', locked: true, arrange: 'row', grid_shape: null, shape: null, lineup: LINEUP.on, mapping: false, points: pts,
-      groups: [{id: 'g1', name: 'Main', w: W, h: H, layout: 'canvas', devices: DEVS.map(d => d.id)}],
-      devices: DEVS.map(d => ({id: d.id, type: 'twinkly', brand: 'Twinkly', ip: d.ip, name: d.name, n: 420, enabled: DEV_ON[d.id] !== false, mapped: false, grid: true, connected: true,
-        orient: {rot: 0, flip: false}, place: null, pos: [d.x0, 0], gw: 20, gh: H, is_grid: true, overlap_on: null, overlap: 'xy', overlap_at: 'center'}))};
+      groups: [{id: 'g1', name: 'Light Wall', w: W, h: H, layout: 'canvas', devices: DEVS.map(d => d.id)}, {id: 'g2', name: 'Bedroom', w: 64, h: 1, layout: 'canvas', devices: EXTRA.map(d => d.id)}],
+      devices: DEVS.map(d => ({id: d.id, type: 'twinkly', brand: 'Twinkly', ip: '',   /* 🆕 Nov 26: no addresses on screen in the demo */ name: d.name, n: 420, enabled: DEV_ON[d.id] !== false, mapped: false, grid: true, connected: true,
+        orient: {rot: 0, flip: false}, place: null, pos: [d.x0, 0], gw: 20, gh: H, is_grid: true, overlap_on: null, overlap: 'xy', overlap_at: 'center'})).concat(EXTRA.map(d => Object.assign({enabled: DEV_ON[d.id] !== false}, d)))};
   }
 
   // ======================================================================= 🎛️ Pro DJ: the demo is a Pro DJ install (fader board, override keys, loops, Song Shows)
@@ -1931,7 +1931,12 @@
       const ms = q.slice().sort((a, b) => a - b)[10];
       return {id: d.id, name: d.name, brand: 'Twinkly', kind: 'wifi', score: 100, state: 'good', ms, missed: 0, tries: q.length, notch: 0, net: true, hist: q.slice(), why: []};
     });
-    return {score: 100, state: 'good', lights, t: Math.round(now()), bt_audio: ''};
+    // 🆕 Nov 26: the Bedroom's Nanoleaf string (Wi-Fi) and Surplife curtain (Bluetooth, a little shaky) have scores too
+    if (DEV_ON[STG.str.id] !== false) lights.push({id: STG.str.id, name: STG.str.name, brand: 'Nanoleaf', kind: 'wifi', score: 96, state: 'good', ms: 62, missed: 0, tries: 20, notch: 0, net: true,
+      hist: [58, 61, 70, 55, 66, 62, 59, 71, 64, 60, 57, 63, 68, 62, 61, 59, 66, 70, 58, 62], why: []});
+    if (DEV_ON['surplife-curtain'] !== false) lights.push({id: 'surplife-curtain', name: 'Bedroom curtain', brand: 'Surplife', kind: 'bluetooth', score: 78, state: 'ok', ms: 130, missed: 2, tries: 20, notch: 0, net: true,
+      hist: [120, 135, 128, 410, 131, 126, 140, 0, 133, 129, 125, 138, 0, 131, 127, 136, 130, 129, 134, 128], why: ['reconnected 2 times in 10 minutes', 'Bluetooth signal weak: move it a little closer to the computer']});
+    return {score: 93, state: 'good', lights, t: Math.round(now()), bt_audio: ''};
   }
   // ======================================================================= status (what /api/status returns)
   function status() {
@@ -2051,10 +2056,10 @@
 
   // ======================================================================= 🧵 Lay out your lights (stringlay.js / artboard.js, Oct 17): the two demo curtains plus a
   //   308-bulb string light, laid out in this tab only. GET /api/lights/stage, POST lay / main / place / pick / marks / beep.
-  const STG = {main: 'twinkly-192.168.0.164', place: {}, lay: {}, str: {id: 'nanoleaf-192.168.0.170', name: 'String lights', n: 308}, ws: {},
+  const STG = {main: 'twinkly-192.168.0.50', place: {}, lay: {}, str: {id: 'nanoleaf-192.168.0.52', name: 'String lights', n: 308}, ws: {},
     view: {rot: 0, fx: false, fy: false, zoom: 1, dx: 0, dy: 0}, groups: null};
   // 🧲 which lights share one show (Oct 18 snap to join / split): every demo light starts in the Main show
-  const stgGroups = () => STG.groups || (STG.groups = [{id: 'g1', name: 'Main', devices: DEVS.map(d => d.id).concat([STG.str.id])}]);
+  const stgGroups = () => STG.groups || (STG.groups = [{id: 'g1', name: 'Light Wall', devices: DEVS.map(d => d.id)}, {id: 'g2', name: 'Bedroom', devices: [STG.str.id, 'surplife-curtain']}]);   // 🆕 Nov 26: two rooms, like v2's Vibes
   const stgName = id => id === STG.str.id ? STG.str.name : ((DEVS.find(d => d.id === id) || {}).name || id);
   const DEMO_RESTART = () => setTimeout(() => toast('🧲 Saved in the demo. On the app the show restarts with the new groups'), 500);
   function stageInfo() {
@@ -2083,6 +2088,7 @@
     // 🩺 Check my lights (checkup.py): the demo lights are always healthy
     if (path === '/api/lights/checkup') return {ok: true, t: wall(), findings: DEVS.filter(d => DEV_ON[d.id] !== false).map(d => ({lvl: 'ok', ic: 'wifi', title: d.name + ' (Twinkly): Wi-Fi good', body: 'Answered every check-in in about ' + (18 + ((R() * 14) | 0)) + ' ms.', fix: null}))
       .concat([{lvl: 'ok', ic: 'wifi', title: STG.str.name + ' (Nanoleaf): Wi-Fi good', body: 'Answered every check-in in about ' + (25 + ((R() * 20) | 0)) + ' ms.', fix: null},
+               {lvl: 'warn', ic: 'bluetooth', title: 'Bedroom curtain (Surplife): Bluetooth a little weak', body: 'It reconnected 2 times in the last 10 minutes. Move it a little closer to the computer, or keep the computer\'s Bluetooth speakers off while the show runs.', fix: {label: 'Reconnect', act: 'reconnect', ids: ['surplife-curtain']}},
                {lvl: 'ok', ic: 'check', title: 'Curtains line up on the map', body: 'No overlaps or gaps. If one still looks upside down or backwards on the wall, run the line-up and turn or flip it.', fix: {label: 'Run the line-up', act: 'lineup', ids: []}}])};
     if (path === '/api/lights/fixup') { if (b.act === 'lineup') { LINEUP.on = true; LINEUP.until = now() + 60; return {ok: true, msg: 'Line-up is on: every curtain shows its number and an arrow that should point up'}; }
       if (b.act === 'restart') return {ok: true, msg: 'In the demo nothing needs restarting', restart: false};
@@ -2222,6 +2228,7 @@
     return null;
   }
   async function handle(method, path, q, b) {
+    { const v = await v2Handle(method, path, q, b); if (v) return v; }   // 🆕 v2 console first
     if (path.startsWith('/api/stage') || path.startsWith('/api/yard')) { const r = stageRoute(method, path, b); if (r) return {json: r}; }
     // 🎄 Oct 21: Christmas tree card + ↩️ Reset (both need the real lights; the demo shows the card and the preview)
     // 🎨 Make it mine: the whole panel works in the demo (your style lives in this page; the preview shows it)
@@ -2264,7 +2271,7 @@
         case '/api/frame': { const rgb = paint(); return {json: {w: W, h: H, rgb: rgb.match(/.{6}/g)}}; }
         case '/api/uiver': return {json: {v: 1}};
         case '/api/license': return {json: {licensed: true, owner: false, pro: PRO, plan: PRO ? 'pro' : 'home', key: PRO ? 'GBPRO-DEMO' : 'GLOWBOP-DEMO', message: '', buy: '/pricing.html', buy_pro: '/pricing.html#pro'}};
-        case '/api/link': return {json: {link: 'http://192.168.0.42:8787'}};
+        case '/api/link': return {json: {link: 'http://192.168.0.60:8787'}};
         case '/api/lights': return {json: lightsInfo()};
         case '/api/music': return {json: musicState()};
         case '/api/media': { const t = M.queue[M.idx];                 // 🎵 (Oct 16) the demo pretends a music app is playing on the laptop, so skip / pause / seek all work
@@ -2417,9 +2424,162 @@
     return ok();
   }
 
+
+  // ======================================================================= 🆕 Nov 26: the v2 console (glowbop.com/try/ now runs ui/v2.html)
+  // v2 talks to rooms (/api/light), each room's live picture (/api/light/frames), the look pictures (/api/light/pics), What moves it
+  // (/api/drive), hearts (/api/hearts), the account, screen mirror, signs and the Ask bar. The lists (vibes, colour themes, knobs) are a
+  // copy of the real engine's (v2.json); the rooms and pictures are made up here. Two rooms: the Light Wall (the two curtains, the same
+  // show as before) and a Bedroom (a Nanoleaf string and a Surplife curtain) that plays a calm vibe of its own, so "pick a vibe for one room" has something to show.
+  let V2 = null, PICS = [];
+  const v2ready = Promise.all([getJSON('v2.json').then(j => { V2 = j; }), getJSON('ui/pics/wall/index.json').then(j => { PICS = j; }).catch(() => {})])
+    .catch(e => console.error('[demo] could not load the v2 data', e));
+  // 🆕 the Bedroom room: the Nanoleaf string lights (STG.str) and a Surplife Bluetooth curtain (so their own controls show on Lights & rooms)
+  const EXTRA = [
+    {id: STG.str.id, type: 'nanoleaf', brand: 'Nanoleaf', ip: '', name: STG.str.name, n: STG.str.n, mapped: false, grid: false, connected: true, orient: {rot: 0, flip: false},
+     place: null, pos: [0, 23], gw: STG.str.n, gh: 1, is_grid: false, drive: 'stream', max_bri: 100},
+    {id: 'surplife-curtain', type: 'surplife', brand: 'Surplife', ip: '', name: 'Bedroom curtain', n: 400, mapped: false, grid: true, connected: true, orient: {rot: 0, flip: false},
+     place: null, pos: [0, 25], gw: 20, gh: 20, is_grid: false, mode: 'auto', fxfav: [1, 5, 8], link: 'connected'}];
+  const ROOMS = [
+    {id: 'g1', name: 'Light Wall', emoji: '💡', lights: 2, small: false, on: true, bright: 100, mode: 'show', scene: 'rainbow', motion: 'flow', dir: 'right', speed: 1,
+     vibe: null, layer: null, turn: false, rotate: 0, random: 0, rand_beats: 0, rand_fb: 30, look: 'sunny', made: 'wall', w: W, h: H},
+    {id: 'g2', name: 'Bedroom', emoji: '💡', lights: 2, small: false, on: true, bright: 80, mode: 'calm', scene: 'sunset', motion: 'flow', dir: 'right', speed: 1,
+     vibe: 'GlowTrails', layer: null, turn: false, rotate: 0, random: 3, rand_beats: 0, rand_fb: 30, look: 'sunny', made: '', w: 64, h: 1}];
+  const V2S = {favs: [], noshuffle: [], hearts: {}, drive: {}, sign: [], ai: 0};
+  const room = id => ROOMS.find(r => r.id === id);
+  const roomOut = r => { const o = Object.assign({}, r); delete o.w; delete o.h; return o; };
+  const ROOM_KEYS = ['emoji', 'on', 'bright', 'mode', 'scene', 'motion', 'dir', 'speed', 'vibe', 'layer', 'turn', 'rotate', 'random', 'rand_beats', 'rand_fb', 'look'];
+  const vibeName = id => { for (const g of Object.values((V2 && V2.light.vibes) || {})) { const v = g.find(x => x.id === id); if (v) return v.name; }
+    for (const g of Object.values((V2 && V2.light.made) || {})) { const v = g.find(x => x.id === id); if (v) return v.name; } return id || ''; };
+  // colour names -> rgb, the browser does the parsing
+  const cctx = document.createElement('canvas').getContext('2d'), CC = {};
+  const crgb = c => { if (CC[c]) return CC[c]; cctx.fillStyle = '#000'; cctx.fillStyle = c; return (CC[c] = hexRGB(cctx.fillStyle)); };
+  const sceneCols = id => { const s = V2 && V2.light.scenes.find(x => x.id === id); return (s ? s.colors : ['#ff3d9a', '#9b3dff', '#33d6ff']).map(crgb); };
+  // a calm vibe, drawn from its colour theme and motion (the real ones are hundreds of effects; this keeps the room alive and in its colours)
+  function calmPic(r, w, h, t) {
+    const cols = sceneCols(r.scene), n = cols.length, out = new Uint8Array(w * h * 3), sp = (r.speed || 1) * .12, bri = r.on ? (r.bright || 100) / 100 : 0;
+    const beat = Math.pow(1 - (beatPos % 1), 3);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const u = x / Math.max(1, w - 1), v = h > 1 ? y / (h - 1) : .5; let k, lit = 1;
+      if (r.motion === 'wave') { k = u * .6 + .25 * Math.sin(v * 5 + t * 1.6) + t * sp; lit = .55 + .45 * Math.sin(u * 9 - t * 3); }
+      else if (r.motion === 'burst') { const d = Math.hypot(u - .5, (v - .5) * .6); k = d * 1.6 - t * sp * 2; lit = .35 + .65 * Math.max(0, Math.cos(d * 14 - t * 4)); }
+      else if (r.motion === 'music') { k = u * .8 + t * sp; lit = .3 + .7 * beat * (.6 + .4 * Math.sin(v * 7 + u * 5)); }
+      else { k = u * .7 + v * .3 + t * sp + .06 * Math.sin(x * .9 + y * 1.3 + t); }
+      const f = (((k % 1) + 1) % 1) * n, i = Math.floor(f) % n, m = f - Math.floor(f), a = cols[i], b = cols[(i + 1) % n], o = (y * w + x) * 3;
+      const tw = r.vibe ? .78 + .22 * Math.sin(x * 12.9898 + y * 78.233 + t * (2 + (x * 7 + y) % 5)) : 1;
+      for (let c = 0; c < 3; c++) out[o + c] = clamp((a[c] + (b[c] - a[c]) * m) * lit * tw * bri, 0, 255) | 0;
+    }
+    return out;
+  }
+  const hex = a => { let s = ''; for (let i = 0; i < a.length; i++) s += (a[i] < 16 ? '0' : '') + a[i].toString(16); return s; };
+  function roomFrame(r) {
+    const t = now();
+    if (r.id === 'g1' && r.mode !== 'calm') { const rgb = paint(); return {w: W, h: H, rgb: r.on ? rgb : '0'.repeat(rgb.length)}; }
+    const w = r.h === 1 ? 64 : r.w, h = r.h;
+    return {w, h, rgb: hex(calmPic(r, w, h, t))};
+  }
+  function roomsGroups() {
+    return ROOMS.map(r => ({id: r.id, name: r.name, w: r.w, h: r.h, lights: r.lights, look: r.mode === 'calm' ? vibeName(r.vibe) || S.look : S.look, pinned: !!S.pinned,
+      effect: r.mode === 'calm' ? vibeName(r.vibe) : (lastSrc.label || S.effect), power: r.on, text: r.id === 'g1' ? TX.s.show : 'off', bright: r.bright, scene: null, mirror: null, layers: []}));
+  }
+  function lightPost(b) {
+    if (b.all_off) { ROOMS.forEach(r => r.on = false); S.power = false; return {ok: true}; }
+    if ('no_shuffle' in b) { const s = new Set(V2S.noshuffle); if (b.skip !== false) s.add(String(b.no_shuffle)); else s.delete(String(b.no_shuffle)); V2S.noshuffle = [...s]; return {ok: true, noshuffle: V2S.noshuffle}; }
+    if ('fav_del' in b) { V2S.favs.splice(+b.fav_del, 1); return {ok: true, favs: V2S.favs}; }
+    if (b.fav_add || b.save_fav) { const r = room(b.room) || ROOMS[0]; V2S.favs.push({name: b.fav_add || vibeName(r.vibe) || 'My vibe', scene: r.scene, vibe: r.vibe, motion: r.motion, dir: r.dir, speed: r.speed}); return {ok: true, favs: V2S.favs}; }
+    if (b.remove) return LAPTOP('removing a room').json;
+    if (b.add) return LAPTOP('making a new room').json;
+    const r = room(b.room); if (!r) return {error: 'no such room'};
+    if (b.name) { r.name = String(b.name).slice(0, 30); return {ok: true, room: r.id}; }
+    if ('fav' in b && V2S.favs[+b.fav]) { Object.assign(r, V2S.favs[+b.fav]); r.mode = 'calm'; }
+    const picked = ['scene', 'vibe', 'motion'].some(k => k in b);
+    ROOM_KEYS.forEach(k => { if (k in b) r[k] = b[k]; });
+    if (picked && !('mode' in b)) r.mode = 'calm';
+    if (picked && !('random' in b)) r.random = 0;
+    if ('random' in b && +b.random > 0 && r.mode === 'calm') { const all = Object.values(V2.light.vibes).flat(); const v = pickOne(all); r.vibe = v.id; r.scene = pickOne(V2.light.scenes).id; }
+    if (r.id === 'g1') { if ('on' in b) S.power = !!b.on; if ('bright' in b) S.brightness = +b.bright; }
+    return {ok: true};
+  }
+  function heartsInfo() {
+    const nowFx = {}; ROOMS.forEach(r => { const fx = r.mode === 'calm' ? r.vibe : (lastSrc.label || S.effect); nowFx[r.id] = {kind: r.made || 'wall', effect: fx, label: vibeName(fx) || fx, look: S.look, hearted: V2S.hearts[fx] ? 'm1' : null}; });
+    const items = Object.keys(V2S.hearts).map(id => ({id, name: vibeName(id) || id, kind: 'wall'}));
+    return {use_in_music: !!V2S.useHearts, n: {wall: items.length, tree: 0}, in_use: !!V2S.useHearts && items.length > 0, share: V2.hearts.share, now: nowFx, main: 'g1',
+      mix: {id: 'm1', name: 'My hearts'}, items, active: 'm1', choices: V2.hearts.choices, mixes: [{id: 'm1', name: 'My hearts', n: {wall: items.length, tree: 0}, items}]};
+  }
+  function heartsPost(b) {
+    const fx = b.effect || b.id || (b.room && heartsInfo().now[b.room] && heartsInfo().now[b.room].effect);
+    if ('use_in_music' in b) V2S.useHearts = !!b.use_in_music;
+    else if (fx) { if (b.on === false || (b.toggle && V2S.hearts[fx]) || b.remove) delete V2S.hearts[fx]; else V2S.hearts[fx] = 1; }
+    return Object.assign({ok: true}, heartsInfo());
+  }
+  const DEMO_SCREEN = (w, h) => {   // the "laptop screen" for Screen mirror: a made-up video player picture (never anyone's real screen)
+    const out = []; const t = now();
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = x / w, v = y / h, sky = v < .62, sun = Math.hypot(u - .5 - .08 * Math.sin(t * .2), v - .55) < .16;
+      const c = sun ? [255, 190 - v * 80, 60] : sky ? [40 + 200 * v, 20 + 40 * v, 90 + 60 * (1 - v)] : [20 + 30 * Math.sin(u * 40 + t * 2) ** 2, 8, 40 + 60 * (1 - v)];
+      out.push(c.map(z => clamp(z | 0, 0, 255).toString(16).padStart(2, '0')).join('')); }
+    return out;
+  };
+  const AI_SETTINGS = () => ({provider: 'claude', model: 'claude-sonnet-5-5', can_set_key: false, demo: true,
+    keys: {claude: {has_key: false, ends: ''}, openai: {has_key: false, ends: ''}, grok: {has_key: false, ends: ''}, local: {has_key: true, ends: '', none_needed: true}}, providers: V2.ai.providers, prices: V2.ai.prices, mcp: {apps: [], full: false, block: '', config_path: ''}});
+  function aiReply(text) {
+    const t = String(text || '').toLowerCase(), looks = Object.keys(CAT.looks), hit = looks.find(n => t.includes(n.toLowerCase()));
+    if (hit) { setLook(hit, true); return `Done: ${hit} is on the wall. (In the demo a pretend assistant answers; on your laptop Ask GlowBop uses the AI you pick.)`; }
+    if (/party|dance|hype/.test(t)) { setLook('Neon Party', true); return 'Party time: Neon Party is on the wall, and the show follows the beat.'; }
+    if (/calm|chill|relax|cozy|cosy/.test(t)) { setLook('Lava Lounge', true); return 'Nice and calm: Lava Lounge is on the wall.'; }
+    return 'In the demo a pretend assistant answers. On your laptop, Ask GlowBop changes looks, sets up your lights and answers questions about GlowBop. Try "make it a party".';
+  }
+  async function v2Handle(method, path, q, b) {
+    if (!/^\/api\/(light(\/frames|\/pics)?$|account|drive|hearts|mirror|ai\/|debug|sign|tree\/style|tree\/view|stage\/my|xl\/|f1\/|lights\/(scan|groups|hide|history|netcheck|netsetup|offshow|orient|overlap|reconnect)|layout\/(import|native)|status)/.test(path)) return null;
+    await ready; await v2ready;
+    const J_ = o => ({json: o});
+    if (path === '/api/status' && method === 'GET') return J_(Object.assign(status(), {lights_health: healthMock(), groups: roomsGroups(), global_layers: [], nomusic: {on: false}, light_limit: null, lights_down: [], lights_tune: []}));
+    if (path === '/api/light') return J_(method === 'GET' ? Object.assign({rooms: ROOMS.map(roomOut), favs: V2S.favs, noshuffle: V2S.noshuffle}, V2.light,
+      {devices: DEVS.map(d => ({id: d.id, name: d.name, brand: 'Twinkly'})).concat(EXTRA.map(d => ({id: d.id, name: d.name, brand: d.brand})))}) : lightPost(b || {}));
+    if (path === '/api/light/frames') { const o = {}; ROOMS.forEach(r => o[r.id] = roomFrame(r)); return J_(o); }
+    if (path === '/api/light/pics') return J_(method === 'GET' ? {ready: {wall: PICS, tree: [], string: []}, busy: false, queued: 0, real: ['wall'], house: []} : {ok: true});
+    if (path === '/api/account') return J_(method === 'GET' ? {configured: false, signed_in: false, name: '', email: '', photo: '', pending: false, last_backup: null, error: null}
+      : {ok: false, error: 'In the demo there is no account to sign in to. On your laptop, Sign in with Google keeps your lights and scenes safe in the cloud.'});
+    if (path === '/api/drive') { const eff = (q && q.get('effect')) || V2.drive.effect;
+      if (method === 'GET') return J_(Object.assign({}, V2.drive, {effect: eff, now: lastSrc.label ? String(lastSrc.label).replace(/\s+/g, '') : V2.drive.now, saved: !!V2S.drive[eff]}));
+      V2S.drive[(b && b.effect) || eff] = b; return J_({ok: true}); }
+    if (path === '/api/hearts') return J_(method === 'GET' ? heartsInfo() : heartsPost(b || {}));
+    if (path === '/api/mirror/screens') return J_({screens: [{x: 0, y: 0, w: 1920, h: 1080, primary: true, name: 'Laptop screen', i: 1}], pick: 0});
+    if (path === '/api/mirror/preview') { const w = Math.min(64, +q.get('w') || 40), h = Math.min(40, +q.get('h') || 21); return J_({w, h, rgb: DEMO_SCREEN(w, h), waiting: false}); }
+    if (path.startsWith('/api/mirror/')) return J_({ok: true});
+    if (path === '/api/ai/settings') return J_(method === 'GET' ? AI_SETTINGS() : Object.assign({ok: true}, AI_SETTINGS()));
+    if (path === '/api/ai/chat') { V2S.ai++; return J_({cid: 'demo', reply: aiReply(b && b.text), cost: 0}); }
+    if (path === '/api/ai/new') return J_({ok: true, cid: 'demo'});
+    if (path === '/api/ai/local/models') return J_({models: []});
+    if (path.startsWith('/api/ai/')) return J_({ok: true});
+    if (path === '/api/debug') return J_({layers: {groups: ROOMS.map(r => ({id: r.id, name: r.name, layers: []})), global: []}, log: []});
+    if (path === '/api/debug/clear') return J_({ok: true});
+    if (path === '/api/sign') return J_(method === 'GET' ? Object.assign({signs: V2S.sign, w: W, h: H, occ: null}, V2.sign) : {ok: true});
+    if (path === '/api/sign/get') return J_({sign: null});
+    if (path.startsWith('/api/sign')) return J_({ok: true});
+    if (path === '/api/tree/view') return J_({ok: true, trees: []});
+    if (path === '/api/tree/style') return J_({ok: true, style: {tree_show: 'looks', per: {}}});
+    if (path.startsWith('/api/stage/my')) return J_({ok: true, on: false});
+    if (path === '/api/xl/status') return J_({ok: true, installed: false, running: false, watching: false, takeover: false, models: []});
+    if (path.startsWith('/api/xl/') && method === 'GET') return J_({ok: true, items: [], list: []});
+    if (path.startsWith('/api/xl/')) return LAPTOP('xLights');
+    if (path.startsWith('/api/f1/')) return LAPTOP('F1 live timing');
+    if (path === '/api/lights/scan') {   // 🔎 a pretend scan: your demo lights (already added) and two new ones, found over about 5 seconds
+      if (method === 'POST') { V2S.scan0 = now(); setTimeout(() => toast('🔎 In the demo, Find lights shows pretend lights. On your laptop it scans your own Wi-Fi and Bluetooth'), 300); return J_({ok: true}); }
+      const e = now() - (V2S.scan0 || now() - 9), F = [[.6, 'twinkly-left', 'Left curtain', 'twinkly', 420, true], [1.1, 'twinkly-right', 'Right curtain', 'twinkly', 420, true],
+        [1.9, 'nl', STG.str.name, 'nanoleaf', STG.str.n, true], [2.6, 'garage', 'Garage curtain', 'twinkly', 400, false], [3.4, 'porch', 'Porch WLED', 'wled', 150, false],
+        [4.2, 'sp', 'Bedroom curtain', 'surplife', 400, true]];
+      const found = F.filter(f => f[0] <= e).map(f => ({id: 'demo-' + f[1], name: f[2], type: f[3], n: f[4], added: f[5], ip: ''}));
+      const src = {twinkly: e > 2.8 ? 'done' : 'looking', wled: e > 3.6 ? 'done' : 'looking', nanoleaf: e > 2.2 ? 'done' : 'looking', lifx: e > 3 ? 'done' : 'looking', govee: e > 3.2 ? 'done' : 'looking', bluetooth: e > 4.8 ? 'done' : 'looking'};
+      return J_({ok: true, running: e < 5, done: e >= 5, found, sources: src}); }
+    if (path === '/api/lights/history' || path === '/api/lights/groups') return J_({ok: true, items: [], groups: []});
+    if (path === '/api/lights/offshow') return J_(method === 'GET' ? {ok: true, idle: V2S.idle || 'glowbop', lights: DEVS.map((d, i) => ({id: d.id, name: d.name, saved: i ? '42 s ago, ready to play' : '5 min ago'})), items: []} : LAPTOP('saving a show into your lights').json);
+    if (path.startsWith('/api/lights/') || path.startsWith('/api/layout/')) return method === 'GET' ? J_({ok: true}) : LAPTOP('changing your light setup');
+    return null;
+  }
+
   // ======================================================================= fetch: every /api/ call goes to the pretend engine
   window.fetch = async function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url) || String(input);
+    if (/^https:\/\/api\.github\.com\//.test(url)) return new Response('[]', {status: 200, headers: {'Content-Type': 'application/json'}});   // 🆕 v2's GLOWBOP box news: none in the demo (no calls outside glowbop.com)
     if (!/\/api\/|\/helper\/status/.test(url)) return realFetch(input, init);
     const u = new URL(url, location.href), method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
     let body = {}; try { body = init && init.body ? JSON.parse(init.body) : {}; } catch (e) { body = {}; }
