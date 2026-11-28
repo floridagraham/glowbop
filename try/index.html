@@ -11,8 +11,8 @@
 <meta name="description" content="Play with the real GlowBop console right now: vibes, looks, DJ pads, fire, holidays, sports and live feeds on a pretend light wall. No laptop and no lights needed.">
 <link rel="icon" href="ui/icon-192.png">
 <script>if(/\/try$/.test(location.pathname))location.replace(location.pathname+"/"+location.search+location.hash);</script>
-<link rel="stylesheet" href="demo.css?v=1795827995">
-<script src="mock.js?v=1795827995"></script>
+<link rel="stylesheet" href="demo.css?v=1795829424">
+<script src="mock.js?v=1795829424"></script>
 
 <script>/* Night flash (Nov 26): set Day / Night before the first paint. ?theme= first, then this device's pick (gb2_theme), else the device's own
    light / dark setting ('auto' too, until the sun times load). applyTheme() at the end of the file is still the one that decides; it only confirms this. */
@@ -1967,6 +1967,7 @@ html.gb-studio.lbar #hd > .bars .grow > .lbf{background:transparent;box-shadow:i
 .bripre{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
 .blends{display:flex;justify-content:space-between;padding:0 16px 10px;font-size:12px;color:var(--t2,currentColor);opacity:.8}   /* Nov 27: Light level's plain ends */
 .blchips{margin-top:10px}
+.shbar{display:inline-block;width:44px;height:6px;border-radius:3px;background:var(--line,rgba(155,61,255,.25));margin-right:6px;vertical-align:middle;overflow:hidden}.shbar i{display:block;height:100%;background:var(--gold,#ffb23d)}
 .blwrap.insheet .sect{margin-top:16px}
 .ltk{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .ltk .k44{flex:1 1 auto;min-width:0;padding:0 6px;font-size:13px;gap:4px}
@@ -5004,12 +5005,12 @@ function ledFix(fr) {   // a /api/light/frames dict {room: {w, h, rgb}} or a /ap
    some of the other presets we have already kind of looked at in the past"): Light level, next to Brightness. GET /api/brightlook {level 0-100,
    power, preset, presets: [{key, name, level, power, note}]}, POST {level} or {preset}; saved by the engine (brightlook.py, knobs session).
    Hidden until the engine has the route. Its power also drives ledFix above, so the live pictures match the lights at every level. */
-const BL = {ok: false, level: 0, preset: null, presets: [], sig: '', hasOvr: false, ovr: false};
+const BL = {ok: false, level: 0, preset: null, presets: [], sig: '', hasOvr: false, ovr: false, sh: null, fx: null, q: '', more: 60};
 const blFmt = v => Math.round(v) + '%';   // Nov 27 (Graham: "they should be just numbers that people understand"): numbers, never preset names
 async function blLoad() {
   try { const r = await fetch('/api/brightlook', {cache: 'no-store'}); if (!r.ok) { BL.ok = false; ledPower(3.52); return; }
-    const j = await r.json(); BL.ok = true; BL.level = +j.level || 0; BL.preset = j.preset || null; BL.presets = Array.isArray(j.presets) ? j.presets : []; BL.hasOvr = 'override' in j; BL.ovr = !!j.override; ledPower(j.power); } catch (e) { return; }
-  const sig = [BL.ok, BL.level, BL.preset, BL.presets.length, BL.hasOvr, BL.ovr].join('|'), a = document.activeElement;
+    const j = await r.json(); BL.ok = true; BL.level = +j.level || 0; BL.preset = j.preset || null; BL.presets = Array.isArray(j.presets) ? j.presets : []; BL.hasOvr = 'override' in j; BL.ovr = !!j.override; BL.sh = j.shine && typeof j.shine === 'object' ? j.shine : null; ledPower(j.power); } catch (e) { return; }
+  const sig = [BL.ok, BL.level, BL.preset, BL.presets.length, BL.hasOvr, BL.ovr, BL.sh ? [BL.sh.on, BL.sh.level, BL.sh.count].join(',') : ''].join('|'), a = document.activeElement;
   if (sig !== BL.sig) { const first = !BL.sig; BL.sig = sig; if (!(a && a.id === 'sl-blevel')) { if (!first || BL.ok) { renderedScreen = ''; render(); renderOver(); } } }
 }
 async function blSet(b) {
@@ -5026,13 +5027,44 @@ async function blSet(b) {
    - Steady light (the engine's override): a switch, then its own "Steady brightness" slider. That slider is what your eye sees: the lights get
      (slider / 100) ** 2.2 power, so the low end is easy to set (a straight power slider put almost all the change in the first few %).
      Turning it on starts at a calm 25 %. */
+function shineRows() {
+  const L = BL.fx; if (!L) return '<p class="empty">Loading looks...</p>';
+  const q = BL.q.trim().toLowerCase(), list = L.filter(x => !q || x.name.toLowerCase().includes(q)), nice = n => n.replace(/([a-z])([A-Z])/g, '$1 $2');
+  return `<p class="foot" style="margin:0 0 8px">${list.length} looks${q ? ' found' : ''}. Fill is how much of the wall a look lights; low fill looks shine by themselves.</p>
+    <div class="group">${list.slice(0, BL.more).map(x => { const f = Math.round((+x.lit || 0) * 100);
+      return `<div class="row"><span class="grow">${esc(nice(x.name))}<small><span class="shbar" aria-hidden="true"><i style="width:${Math.max(2, f)}%"></i></span>fill ${f}%${x.auto ? '' : ' · your pick'}</small></span><input type="checkbox" class="sw" role="switch" data-shfx="${esc(x.name)}" ${x.shines ? 'checked' : ''} aria-label="${esc(nice(x.name))} shines"></div>`; }).join('')}</div>
+    ${list.length > BL.more ? `<div style="margin-top:8px"><button class="k44 tinted" data-act="shine-more">Show ${Math.min(60, list.length - BL.more)} more</button></div>` : ''}`;
+}
+function shineSheet() {
+  return `<div class="scrim" data-close="shSheet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="grab"></div>
+    <div class="sheet-h"><h2 id="shT">Looks that shine</h2><button class="k44 icon44 tinted" data-act="shine-close" aria-label="Close">${ic('x')}</button></div>
+    <label class="searchf" style="margin:8px 0 10px">${ic('search')}<span class="vh">Search looks</span><input type="search" id="shq" placeholder="Search looks" value="${esc(BL.q)}" autocomplete="off"></label>
+    <div id="shList">${shineRows()}</div></div></div>`;
+}
+async function shineLoadFx() { try { const j = await (await fetch('/api/brightlook?full=1', {cache: 'no-store'})).json(); const L = j && j.shine && j.shine.effects; BL.fx = Array.isArray(L) ? L : []; } catch (e) { BL.fx = []; }
+  const el = document.getElementById('shList'); if (el) el.innerHTML = shineRows(); }
+document.addEventListener('input', e => { const t = e.target; if (!t || t.id !== 'shq') return; BL.q = t.value; BL.more = 60; const el = document.getElementById('shList'); if (el) el.innerHTML = shineRows(); });
+document.addEventListener('change', e => { const t = e.target; if (!t || !t.dataset) return;
+  if (t.dataset.shsw) { if (BL.sh) BL.sh.on = t.checked; blSet({shine: {on: t.checked}}); toast(t.checked ? 'Sparse looks shine' : 'Shine off'); renderedScreen = ''; render(); renderOver(); return; }
+  if (t.dataset.shfx) { const n = t.dataset.shfx, x = (BL.fx || []).find(y => y.name === n); if (!x) return;
+    const autoOn = x.auto ? x.shines : !x.shines;   // what the look does by itself
+    const body = t.checked === autoOn ? {reset: n} : t.checked ? {add: n} : {remove: n};
+    x.shines = t.checked; x.auto = t.checked === autoOn; blSet({shine: body}); const el = document.getElementById('shList'); if (el) el.innerHTML = shineRows(); } });
 const BL_ST0 = 25, blStP = () => Math.max(1, Math.round(100 * Math.pow(Math.max(0, BL.level) / 100, 1 / 2.2))), blStLv = p => Math.round(10000 * Math.pow(p / 100, 2.2)) / 100;
 function blHTML(sheet) {
   if (!BL.ok) return ''; const v = Math.round(BL.level * 10) / 10;
   const keys = BL.presets.map(p => { const on = BL.preset === p.key; return `<button class="k36 chip ${on ? 'on' : ''}" data-blp="${esc(p.key)}" aria-pressed="${on}" aria-label="Light level ${Math.round(+p.level)}%">${Math.round(+p.level)}%</button>`; }).join('');
   const lvl = BL.ovr ? '' : `<div class="sect"><div class="sect-h">Light level</div><div class="group">${slider('sl-blevel', 'Darks to brights', 'bulb', v, 0, 100, blFmt, .1)}<div class="blends" aria-hidden="true"><span>Dramatic</span><span>Always bright</span></div></div><div class="chips blchips">${keys}</div></div>`;
   const st = !BL.hasOvr ? '' : `<div class="sect"><div class="sect-h">Steady light</div><div class="group"><div class="row"><span class="grow">Steady light<small>One brightness, no drops or fades</small></span><input type="checkbox" class="sw" role="switch" data-blovr="1" ${BL.ovr ? 'checked' : ''} aria-label="Steady light: one brightness, no drops or fades"></div>${BL.ovr ? slider('sl-bsteady', 'Steady brightness', 'sun', blStP(), 1, 100, x => x + '%') : ''}</div></div>`;
-  return `<div class="blwrap${sheet ? ' insheet' : ''}">${lvl}${st}</div>`;
+  /* Nov 27 (Graham: "some of these patterns are just dramatic anyway. They're the sprites that are running around... you should have those at
+     full brightness whenever they're around"): Shine. While a mostly-dark look plays (sprites, snakes, bouncing balls, fireworks, scrolling
+     text...), the engine eases that room to the Shine level and back after; beats and drops still move it. GET/POST /api/brightlook {shine}
+     (brightlook.py, knobs session). Hidden until the engine sends `shine`, and while Steady light is on. */
+  const sh = BL.sh, shine = !sh || BL.ovr ? '' : `<div class="sect"><div class="sect-h">Shine</div><div class="group">
+      <div class="row"><span class="grow">Sparse looks shine<small>Sprites, comets and other mostly dark looks at full brightness</small></span><input type="checkbox" class="sw" role="switch" data-shsw="1" ${sh.on ? 'checked' : ''} aria-label="Sparse looks shine"></div>
+      ${sh.on ? slider('sl-shine', 'Shine brightness', 'sparkle', Math.round(+sh.level || 0), 0, 100, x => x + '%') : ''}
+      <button class="row nav" data-act="shine-open">${ic('looks')}<span class="grow">Choose looks<small>${+sh.count || 0} looks shine</small></span>${ic('chev','chev')}</button></div></div>`;
+  return `<div class="blwrap${sheet ? ' insheet' : ''}">${lvl}${shine}${st}</div>`;
 }
 document.addEventListener('change', e => { const t = e.target; if (!t || !t.dataset || !t.dataset.blovr) return;
   BL.ovr = t.checked; if (t.checked) { BL.level = blStLv(BL_ST0); BL.preset = null; blSet({override: true, level: BL.level}); } else blSet({override: false});
@@ -5281,24 +5313,29 @@ function feelHTML() {
   const dr = targets().filter(x => x.made === 'tree' || x.made === 'wall'), rlook = roomLook(dr);
   const st = S.status || {}, blend = Math.round((+st.blend || 1) * 10), delay = Math.round(+st.delay || 0);
   const MOODS = [['auto','Auto'],['warm','Warm'],['cool','Cool'],['party','Party'],['rainbow','Rainbow'],['holiday', holidayNow()[0]]];   // holiday: from show.js line 90
-  return `${fun && S.hearts ? `<div class="sect">${mixHTML()}</div>` : ''}<div class="sect"><div class="sect-h">How lively</div>${seg('pace', [['chill','Chill'],['normal','Normal'],['hype','Hype']], st.pace || 'normal')}</div>
-    <div class="sect"><div class="sect-h">Brightness</div><div class="group">
+  /* Nov 27 (Graham: "see which controls should be at the top, in the front"): Brightness / Light level / Steady light first, then How lively,
+     Colour mood, Sparkles, Speed; the rarely used knobs (Blend, How the lights look, Sync delay, Music reaction, Show switches) below.
+     Nov 27 (Graham: "Get the my mix down at the bottom, please. It's not a function that people are going to be using immediately"): My mix last */
+  return `    <div class="sect"><div class="sect-h">Brightness</div><div class="group">
       ${slider('sl-bright', esc(roomLabel()), 'sun', bri, 1, 100, v => v + '%')}
     </div></div>${blHTML(false)}
-    <div class="sect"><div class="group">
+    <div class="sect"><div class="sect-h">How lively</div>${seg('pace', [['chill','Chill'],['normal','Normal'],['hype','Hype']], st.pace || 'normal')}</div>
+    <div class="sect"><div class="sect-h">Colour mood</div><div class="chips">${MOODS.map(([k, n]) => `<button class="k36 chip ${(st.mood || 'auto') === k ? 'on' : ''}" data-cmood="${k}" aria-pressed="${(st.mood || 'auto') === k}">${n}</button>`).join('')}</div></div>
+    <div class="sect"><div class="sect-h">Sparkles</div>${seg('spark', [['off','Off'],['auto','Auto'],['lots','Lots']], st.sparkles || 'auto')}</div>
+    ${calm || fun ? `<div class="sect"><div class="group">
       ${calm ? slider('sl-speed', 'Speed', 'speed', spd, 25, 300, v => (v / 100).toFixed(2).replace(/0$/, '') + 'x') : ''}
       ${fun ? slider('sl-fun', 'Fun speed', 'sparkle', S.funPct, 25, 100, v => v + '%') : ''}
+    </div></div>` : ''}
+    <div class="sect"><div class="group">
       ${slider('sl-blend', 'Blend between looks', 'looks', blend, 2, 40, v => 'x' + (v / 10).toFixed(1))}
       ${dr.length ? `<div class="row"><span class="grow">How the lights look<small>${({sunny: 'Bright everyday: every bulb glows', plain: 'As drawn: the effect exactly as made', stage: 'Dark and dramatic: dim bulbs switch off'})[rlook]}</small></span></div><div style="padding:0 16px 12px">${seg('rlook', [['sunny','Bright'],['plain','As drawn'],['stage','Dramatic']], rlook)}</div>` : ''}
     </div></div>
-    <div class="sect"><div class="sect-h">Sparkles</div>${seg('spark', [['off','Off'],['auto','Auto'],['lots','Lots']], st.sparkles || 'auto')}</div>
-    <div class="sect"><div class="sect-h">Colour mood</div><div class="chips">${MOODS.map(([k, n]) => `<button class="k36 chip ${(st.mood || 'auto') === k ? 'on' : ''}" data-cmood="${k}" aria-pressed="${(st.mood || 'auto') === k}">${n}</button>`).join('')}</div></div>
     <div class="sect"><div class="group">${slider('sl-delay', 'Sync delay', 'speed', delay, -400, 600, v => v > 0 ? '+' + v + ' ms' : v < 0 ? v + ' ms' : '0 ms', 10)}</div>
       <p class="foot">Lights early? Slide right to hold them back (Bluetooth speakers run 150 to 300 ms behind). Lights late? Slide left.${st.delay_auto ? ' GlowBop sets this by itself for each speaker until you move it.' : ''}</p></div>
     <div class="sect"><div class="sect-h">Music reaction</div><div class="group">${S.drive ? `
       <div class="row"><span class="grow">Flash guard<small>No fast strobing</small></span><input type="checkbox" class="sw" role="switch" data-drv="flash_guard" ${S.drive.on.flash_guard ? 'checked' : ''} aria-label="Flash guard"></div>
       <div class="row"><span class="grow">Voices in places<small>Each part of the music lights its own spot</small></span><input type="checkbox" class="sw" role="switch" data-drv="voices" ${S.drive.on.voices > 0 ? 'checked' : ''} aria-label="Voices in places"></div>` : ''}
-      <button class="row nav" data-go="drive">${ic('sliders')}<span class="grow">What moves it<small>Pick which part of the music moves each knob</small></span>${ic('chev','chev')}</button></div></div>${showSwHTML()}${roomOnlyHTML()}`;
+      <button class="row nav" data-go="drive">${ic('sliders')}<span class="grow">What moves it<small>Pick which part of the music moves each knob</small></span>${ic('chev','chev')}</button></div></div>${showSwHTML()}${roomOnlyHTML()}${fun && S.hearts ? `<div class="sect">${mixHTML()}</div>` : ''}`;
 }
 const hasBeats = () => 'rand_beats' in first();
 const hasNoShuffle = () => Array.isArray((S.data || {}).noshuffle);
@@ -5329,13 +5366,13 @@ function lookHTML() {
     <p class="foot">Theme, motion and direction belong to Calm looks. Pick Calm or tap a look to change them.</p></div>`;
   const usesDir = !['flow', 'pulse'].includes(r.motion || 'flow') && !r.vibe;
   return `<div class="sect"><div class="group"><div class="row"><span class="grow"><b style="font-size:17px">${esc(lookName(r))}</b><small>${esc(roomLabel())}</small></span></div></div></div>
+  <div class="sect" style="display:flex;gap:10px;flex-wrap:wrap"><button class="k44 tinted" data-act="save">${ic('heart')}Save to Favourites</button></div>   <!-- Nov 27: right under the name (was last) -->
   <div class="sect holdable"><div class="sect-h">Theme</div><div class="chips">${pal.map(s => `<button class="k36 chip ${s.id === r.scene ? 'on' : ''}" data-theme="${esc(s.id)}" aria-pressed="${s.id === r.scene}"><span class="sw-dot" style="background:${grad(s.id)}"></span>${esc(s.name)}</button>`).join('')}</div></div>
   <div class="sect holdable"><div class="sect-h">Motion</div>${seg('motion', Object.entries(MOT), r.vibe ? '' : (r.motion || 'flow'))}${r.vibe ? '<p class="foot">This look has its own motion. Pick one here to swap it for a plain motion.</p>' : ''}</div>
   ${usesDir ? `<div class="sect holdable"><div class="sect-h">Direction</div>${seg('dir', Object.entries(DIRS), r.dir || (r.motion === 'burst' ? 'middle' : 'right'), 'wrap')}</div>` : ''}
   <div class="sect holdable"><div class="sect-h">Turn</div>${seg('turn', [['0','Across'],['1','Up and down']], r.turn ? '1' : '0')}</div>
   ${hasNoShuffle() && r.vibe ? `<div class="sect"><div class="group"><div class="row"><span class="grow">Include in shuffle<small>${(S.data.noshuffle || []).includes(r.vibe) ? 'Random skips this look' : 'Random can pick this look'}. Your saved order never changes.</small></span><input type="checkbox" class="sw" role="switch" data-sw="inshuf" data-vibe="${esc(r.vibe)}" ${(S.data.noshuffle || []).includes(r.vibe) ? '' : 'checked'} aria-label="Include in shuffle"></div></div></div>` : ''}
-  <div class="sect"><div class="group"><div class="row">${ic('keyb')}${learn}</div></div></div>
-  <div class="sect" style="display:flex;gap:10px;flex-wrap:wrap"><button class="k44 tinted" data-act="save">${ic('heart')}Save to Favourites</button></div>`;
+  <div class="sect"><div class="group"><div class="row">${ic('keyb')}${learn}</div></div></div>`;
 }
 function heartBtn() {
   if (isCalm()) return `<button class="k44 icon44 heart" data-act="save" aria-label="Save to Favourites">${ic('heart')}</button>`;
@@ -5367,11 +5404,11 @@ function renderNow() {
       </div>
       ${held && !lockedOn() ? `<p class="holdnote" role="status">${ic('info')}<span>Hold is on, so this look stays. Next, Surprise, Calm / Fun / Music and the looks wait until you tap Hold again.</span></p>` : ''}
       <div class="holdable">${seg('mode', [['calm','Calm','moon'],['fun','Fun','sparkle'],['music','Music','music']], m, 'mode')}</div>
-      ${mx ? `<button class="row nav mixrow" data-act="mix-edit">${ic('heart')}<span class="grow">My mix <span class="val">· ${esc(mx.name)}, ${(mx.items || []).length}</span></span>${ic('chev','chev')}</button>` : ''}
       ${r.id ? `<div class="brightm">${slider('sl-bright', 'Brightness', 'sun', Math.round(r.bright || 100), 1, 100, v => v + '%').replace('for="sl-bright"', 'for="sl-brightm"').replace('id="sl-bright"', 'id="sl-brightm"')}</div>` : ''}
     </div>
     ${stripHTML()}
     <section class="np" id="np" aria-label="Now playing">${npInner()}</section>
+      ${mx ? `<button style="margin-top:12px" class="row nav mixrow" data-act="mix-edit">${ic('heart')}<span class="grow">My mix <span class="val">· ${esc(mx.name)}, ${(mx.items || []).length}</span></span>${ic('chev','chev')}</button>` : ''}
   </div>
   <aside class="insp" aria-label="Settings for ${esc(roomLabel())}">
     ${seg('tab', [['feel','Feel'],['auto','Auto'],['look','Look']], S.tab)}
@@ -5504,7 +5541,7 @@ function renderOver() {
   const a = document.activeElement, keep = a && o.contains(a) && a.id ? a.id : null, pos = keep && a.selectionStart;
   const lst = o.querySelector('.hz-list'), ly = lst ? lst.scrollTop : 0;
   const ls = S.lsheet, lsd = ls && ls.startsWith('dev:') ? devs().find(d => d.id === ls.slice(4)) : null;
-  o.innerHTML = S.lbSheet ? lbSheet() : S.ldMenu ? ldSheet() : S.vbSheet ? vbSheet() : S.briPop ? briSheet() : S.mixEdit && S.hearts ? mixSheet() : S.setupOpen ? setupSheet() : S.spSheet ? spSheetHTML() : S.ovEdit ? ovSheet() : S.shEdit ? shSheet() : S.lpSheet ? lpSheet() : S.bdSheet ? bdSheet() : S.stgSheet && S.screen === 'stage' ? stgSheet() : ls ? `<div class="scrim" data-close="lsheet"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${lsd ? lightSheet(lsd) : ls === 'scan' ? scanSheet() : ls === 'check' ? checkSheet() : ls === 'newroom' ? newRoomSheet() : ''}</div></div>` : '';
+  o.innerHTML = S.shSheet ? shineSheet() : S.lbSheet ? lbSheet() : S.ldMenu ? ldSheet() : S.vbSheet ? vbSheet() : S.briPop ? briSheet() : S.mixEdit && S.hearts ? mixSheet() : S.setupOpen ? setupSheet() : S.spSheet ? spSheetHTML() : S.ovEdit ? ovSheet() : S.shEdit ? shSheet() : S.lpSheet ? lpSheet() : S.bdSheet ? bdSheet() : S.stgSheet && S.screen === 'stage' ? stgSheet() : ls ? `<div class="scrim" data-close="lsheet"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${lsd ? lightSheet(lsd) : ls === 'scan' ? scanSheet() : ls === 'check' ? checkSheet() : ls === 'newroom' ? newRoomSheet() : ''}</div></div>` : '';
   const l2 = o.querySelector('.hz-list'); if (l2) l2.scrollTop = ly;
   if (keep) { const n = document.getElementById(keep); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } }
 }
@@ -5749,14 +5786,14 @@ function djShowHTML() {
   const head = showSwHTML();
   if (!cat) return head + '<p class="empty">Loading effects...</p>';
   const all = Object.keys(cat.effects || {}).length, q = S.fxQ.trim().toLowerCase(), list = Object.entries(cat.effects || {}).filter(([k, v]) => !q || k.toLowerCase().includes(q) || (v.about || '').toLowerCase().includes(q));
-  return head + `<div class="sect"><div class="sect-h">Feature an effect · ${q ? list.length + ' found' : all}</div>
+  return `<div class="sect"><div class="sect-h">Feature an effect · ${q ? list.length + ' found' : all}</div>
     <p class="foot" style="margin:0 0 8px">Play shows it for this song part. Pin keeps it on until you let the show flow again.</p>
     <div style="margin:0 0 10px"><button class="k44 tinted" data-act="af-open" title="See every effect as pictures on Looks" aria-label="See all effects as pictures on Looks">${ic('image')}Pictures</button></div>
     ${st.locked ? `<div class="group" style="margin-bottom:10px"><div class="row">${ic('pin')}<span class="grow">Pinned: ${esc(lockName(st.locked))}</span><button class="k44 filled" data-act="fx-flow">Let it flow</button></div></div>` : ''}
     <label class="searchf">${ic('search')}<span class="vh">Search effects</span><input type="search" id="fxq" placeholder="Search ${all} effects" value="${esc(S.fxQ)}" autocomplete="off"></label>
     <div class="group fxlist">${list.slice(0, S.fxShow).map(([k, v]) => `<div class="row"><span class="grow">${esc(k)}<small>${esc((v.about || '').slice(0, 110))}</small></span><button class="k44 tinted" data-fx="${esc(k)}" aria-label="Play ${esc(k)} for this song part">Play</button><button class="k44 icon44 ${st.locked === k ? 'filled' : 'tinted'}" data-fxpin="${esc(k)}" aria-pressed="${st.locked === k}" aria-label="${st.locked === k ? 'Unpin' : 'Pin'} ${esc(k)}">${ic('pin')}</button></div>`).join('') || '<div class="row"><span class="grow"><small>No effects match that. Try another word.</small></span></div>'}</div>
     ${list.length > S.fxShow ? `<div style="margin-top:8px"><button class="k44 tinted" data-act="fx-more">Show ${Math.min(40, list.length - S.fxShow)} more</button></div>` : ''}</div>
-    <div class="sect"><div class="sect-h">Transitions</div><p class="foot" style="margin:0 0 8px">How one effect hands off to the next.</p><div class="chips">${DJ_TR.map(k => `<button class="k36 chip ${S.trans === k ? 'on' : ''}" data-trans="${k}" aria-pressed="${S.trans === k}">${trName(k)}</button>`).join('')}</div></div>`;
+    <div class="sect"><div class="sect-h">Transitions</div><p class="foot" style="margin:0 0 8px">How one effect hands off to the next.</p><div class="chips">${DJ_TR.map(k => `<button class="k36 chip ${S.trans === k ? 'on' : ''}" data-trans="${k}" aria-pressed="${S.trans === k}">${trName(k)}</button>`).join('')}</div></div>` + head;   // Nov 27: Feature an effect first, the show switches under Transitions
 }
 /* a vibe for every screen: from vibes.js lines 10, 33-35 and 37-60 (tap a group's live picture on DJ; Follow the music lets it pick again).
    Engine: POST /api/control {look, pin: true, group} / {release: true, group}. v2: a bottom sheet in v2 colours, no emoji */
@@ -6351,10 +6388,10 @@ function holidaysHTML() {
       ${h.team ? `<div class="minecols">${[0, 1].map(i => { const t = (pr.team || [[1, .35, 0], [0, .55, .6]])[i] || [1, 1, 1]; const hx = '#' + t.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join(''); return `<label><span class="vh">Team colour ${i + 1}</span><input type="color" data-teamcol="${i}" data-hol="${esc(k)}" value="${hx}"></label>`; }).join('')}<span class="foot" style="margin:0">Team colours</span></div>` : ''}
       <div class="sect-h" style="margin:14px 0 6px">Effects · ${picked.length} of ${all.length} on</div>
       <div class="group">${(h.fx || []).map(f => `<div class="row"><span class="grow">${esc(f.name.replace(/([a-z])([A-Z])/g, '$1 $2'))}<small>${esc((f.about || '').split('. ')[0])}</small></span><input type="checkbox" class="sw" role="switch" data-holfx="${esc(f.name)}" data-hol="${esc(k)}" ${picked.includes(f.name) ? 'checked' : ''} aria-label="${esc(f.name)}"></div>`).join('')}</div></div>`; };
-  return `<div class="sect"><div class="group"><label class="row"><span class="grow">Holidays for</span><select id="holCountry" aria-label="Holidays for"><option value="auto" ${!cal.override || cal.override === 'auto' ? 'selected' : ''}>Auto (${esc(cal.country_name || 'worldwide')})</option>${(cal.countries || []).map(([c, n]) => `<option value="${esc(c)}" ${cal.override === c ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div></div>
-    <div class="sect"><div class="sect-h">Holiday shows${on && H[on] ? ' · ' + esc(H[on].name) + ' is on' : ''}</div><div class="group">${list.map(k => `<div><button class="row nav hol ${on === k ? 'on' : ''}" data-holopen="${esc(k)}" aria-expanded="${S.holOpen === k}"><span class="grow"><b>${esc(H[k].name)}</b><small>${esc(when(k))}</small></span>${on === k ? '<span class="val">On</span>' : ''}${ic('chev','chev')}</button>${S.holOpen === k ? `<div style="padding:0 16px 12px">${openHTML(k)}</div>` : ''}</div>`).join('')}</div>
+  return `<div class="sect"><div class="sect-h">Holiday shows${on && H[on] ? ' · ' + esc(H[on].name) + ' is on' : ''}</div><div class="group">${list.map(k => `<div><button class="row nav hol ${on === k ? 'on' : ''}" data-holopen="${esc(k)}" aria-expanded="${S.holOpen === k}"><span class="grow"><b>${esc(H[k].name)}</b><small>${esc(when(k))}</small></span>${on === k ? '<span class="val">On</span>' : ''}${ic('chev','chev')}</button>${S.holOpen === k ? `<div style="padding:0 16px 12px">${openHTML(k)}</div>` : ''}</div>`).join('')}</div>
       <button class="k36 plain" data-act="hol-more" style="margin-top:6px">${S.holMore ? 'Fewer holidays' : 'More holidays (' + rest.length + ')'}</button></div>
-    ${holLooksHTML()}`;
+    ${holLooksHTML()}
+    <div class="sect"><div class="group"><label class="row"><span class="grow">Holidays for</span><select id="holCountry" aria-label="Holidays for"><option value="auto" ${!cal.override || cal.override === 'auto' ? 'selected' : ''}>Auto (${esc(cal.country_name || 'worldwide')})</option>${(cal.countries || []).map(([c, n]) => `<option value="${esc(c)}" ${cal.override === c ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div></div>`;   // Nov 27: the country picker (set once) last
 }
 function holLooksHTML() {
   const vib = ((S.data || {}).vibes || {}).holidays || [], cls = (((S.data || {}).classics || {}).holiday) || [], q = S.holLookQ.trim().toLowerCase();
@@ -6373,9 +6410,9 @@ function renderHoliday() {
         <div class="cap"><div class="grow"><div class="ttl">${esc(hn.label || (r ? lookName(r) : t.name))}</div><div class="sub">${esc(t.name)} · ${own ? 'Its own show' : 'On the wall'}</div></div>
         ${hn.kind ? `<button class="k44 icon44 heart" data-act="tree-heart" aria-pressed="${!!hn.hearted}" aria-label="${hn.hearted ? 'Take this out of my mix' : 'Add this to my mix'}">${ic('heart', hn.hearted ? 'fill' : '')}</button>` : ''}</div></div>
       <div class="ctl">${seg('treemode', [['wall','On the wall','looks'],['own','Own show','tree']], own ? 'own' : 'wall', 'strong')}</div>
-      ${own ? `<div class="sect"><div class="group"><div class="row"><span class="grow">Live on my tree<small>${S.tlive ? 'Tapping a look plays it on the tree' : 'Tapping a look only picks it to tune'}</small></span><input type="checkbox" class="sw" role="switch" data-sw="tlive" ${S.tlive ? 'checked' : ''} aria-label="Live on my tree"></div>
-          ${dr.length ? `<div class="row"><span class="grow">How the lights look<small>${({sunny: 'Bright everyday: every bulb glows', plain: 'As drawn: the effect exactly as made', stage: 'Dark and dramatic: dim bulbs switch off'})[rlook]}</small></span></div><div style="padding:0 16px 12px">${seg('rlook', [['sunny','Bright'],['plain','As drawn'],['stage','Dramatic']], rlook)}</div>` : ''}</div></div>
-        <div class="sect"><div class="sect-h">Tree looks · ${looks.length}</div><div class="tlooks">${looks.map(x => `<button class="k36 chip ${x.id === 'auto' ? 'auto' : ''} ${S.tsel === x.id ? 'on' : ''}" data-tlook="${esc(x.id)}" aria-pressed="${S.tsel === x.id}">${esc(x.name)}</button>`).join('')}</div></div>`
+      ${own ? `<div class="sect"><div class="sect-h">Tree looks · ${looks.length}</div><div class="tlooks">${looks.map(x => `<button class="k36 chip ${x.id === 'auto' ? 'auto' : ''} ${S.tsel === x.id ? 'on' : ''}" data-tlook="${esc(x.id)}" aria-pressed="${S.tsel === x.id}">${esc(x.name)}</button>`).join('')}</div></div>   <!-- Nov 27: Tree looks first -->
+        <div class="sect"><div class="group"><div class="row"><span class="grow">Live on my tree<small>${S.tlive ? 'Tapping a look plays it on the tree' : 'Tapping a look only picks it to tune'}</small></span><input type="checkbox" class="sw" role="switch" data-sw="tlive" ${S.tlive ? 'checked' : ''} aria-label="Live on my tree"></div>
+          ${dr.length ? `<div class="row"><span class="grow">How the lights look<small>${({sunny: 'Bright everyday: every bulb glows', plain: 'As drawn: the effect exactly as made', stage: 'Dark and dramatic: dim bulbs switch off'})[rlook]}</small></span></div><div style="padding:0 16px 12px">${seg('rlook', [['sunny','Bright'],['plain','As drawn'],['stage','Dramatic']], rlook)}</div>` : ''}</div></div>`
       : `<p class="foot" style="margin:14px 0 0">Your tree is part of the dance show on the wall. Pick Own show to give it looks of its own.</p>`}${tvHolHTML()}`;
   return `<div class="now"><div class="now-main">${downBannersHTML(o => o.id === TG())}${main}</div>
   <aside class="insp" aria-label="Tree and holiday settings">
@@ -6945,6 +6982,39 @@ function arClose() { $('#arr').hidden = true; clearTimeout(arFT); cancelAnimatio
 function renderSettings() {
   const fs = String(store.get('gb2_fs', '1'));
   return `<div class="settings setf">
+    <!-- Nov 27 (Graham: controls people use right away first): This screen and Something not working? first; set-once setup lower -->
+    <section class="sect" aria-labelledby="scrH"><h2 class="sect-h" id="scrH">This screen</h2>
+      <div class="group">
+        <div class="row">${ic('sun')}<span class="grow">Keep the screen on<small>Like a video app. Turn off to save battery.</small></span><input type="checkbox" class="sw" role="switch" id="awSw" aria-label="Keep the screen on"></div>
+        <div class="row">${ic('wave')}<span class="grow">Calm background<small>Now and then a soft wave of light drifts behind the page</small></span><input type="checkbox" class="sw" role="switch" data-sw="bgw" ${BGW.on ? 'checked' : ''} aria-label="Calm background"></div>
+        <div class="row">${ic('sparkle')}<span class="grow">Live lights in the top bar<small>The long pink bar shows your lights, live. iPads sideways and computers.</small></span><input type="checkbox" class="sw" role="switch" data-sw="ldon" ${LD.on ? 'checked' : ''} aria-label="Live lights in the top bar"></div>
+        <button class="row nav" data-act="big-on">${ic('fit')}<span class="grow">Big screen<small>Your lights live, full screen, for a TV or projector</small></span>${ic('chev','chev')}</button>
+        <div class="row">${ic('textsize')}<span class="grow">Text size</span></div>
+        <div style="padding:0 16px 12px">${seg('fs', [['1', 'Normal'], ['1.12', 'Bigger'], ['1.25', 'Biggest']], fs)}</div>
+        <div class="row">${ic('palette')}<span class="grow">Look<small>Glow: keys filled with colour. Studio: outlined keys that light up when on.</small></span></div>
+        <div style="padding:0 16px 12px">${seg('gblook', [['glow', 'Glow'], ['studio', 'Studio']], window.GB && GB.theme ? GB.theme.get() : 'glow')}</div>
+        <div class="row">${ic('moon')}<span class="grow">Day or Night<small>Night: black keys with a faint glow. Day: bright, full-colour keys. Auto by time turns to Night at sunset where your lights are. The sun / moon key in the top bar flips it too.</small></span></div>
+        <div style="padding:0 16px 12px">${seg('gbmode', [['day', 'Day', 'sun'], ['night', 'Night', 'moon'], ['device', 'Match my device'], ['auto', 'Auto by time', 'clock']], dnPick(), 'dn4')}</div>
+      </div>
+      <div class="group" id="sfxHost" style="margin-top:10px"></div>
+      <div class="group" style="margin-top:10px">
+        <div class="row">${ic('sparkle')}<span class="grow">Intro screen<small>The GlowBop logo bursts to life with its sound when the console opens. Phones and tablets need one tap to allow sound.</small></span></div>
+        <div style="padding:0 16px 12px">${seg('intro', [['sound', 'Sound'], ['silent', 'Silent'], ['off', 'Off']], window.GB && GB.intro ? GB.intro.pref() : 'sound')}</div>
+        <div class="row"><span class="grow">Full animation with Reduce Motion on<small>Plays the whole opening even when this device asks for less motion</small></span><input type="checkbox" class="sw" role="switch" id="introFull" aria-label="Full animation even when Reduce Motion is on"></div>
+        <div class="rowbtns"><button class="k44 tinted" id="introTry">${ic('play')}Play it now</button></div>
+      </div>
+      <p class="foot">Each phone or iPad remembers its own.</p></section>
+
+    <section class="sect" aria-labelledby="fixH"><h2 class="sect-h" id="fixH">Something not working?</h2>
+      <div class="group"><div class="rowbtns"><button class="k44 tinted" id="suRestart">${ic('refresh')}Restart GlowBop</button><button class="k44 tinted" id="suReload">${ic('phone')}Reload this screen</button><button class="k44 tinted" id="suShut">${ic('power')}Shut down GlowBop</button></div></div>
+      <p class="foot" id="suRestartFoot">Music won't play, a light dropped off, or a phone won't connect? Restart takes about 10 seconds and the song picks up where it left off.</p></section>
+
+    <section class="sect" aria-labelledby="shH"><h2 class="sect-h" id="shH">Share the remote</h2>
+      <div class="group"><div class="qrw"><img id="suQr" alt="QR code for the GlowBop remote" hidden>
+        <ol><li>Their phone or iPad joins the <b>same Wi-Fi</b> as the GlowBop computer (not the guest network).</li><li>Point the camera at the code, or type <code id="suLink">...</code></li><li>Tap Share, then <b>Add to Home Screen</b> for the GlowBop icon.</li></ol></div>
+        <div class="rowbtns"><button class="k44 tinted" id="suShare">${ic('share')}Share</button><button class="k44 tinted" id="suCopy">${ic('copy')}Copy link</button></div></div>
+      <p class="foot">Not connecting? Same Wi-Fi on both, VPN off on the phone, and if Windows asks, allow GlowBop on private networks. TikTok (Surplife) curtains use Bluetooth, so keep the computer within about 30 ft of them.</p></section>
+
     <div class="sect"><div class="group"><button class="row nav" data-act="su-open">${ic('check')}<span class="grow">Get set up<small>${setupLeft() ? 5 - setupLeft() + ' of 5 done' : 'All done'}</small></span>${ic('chev','chev')}</button></div></div>
     <section class="sect" id="accSec" aria-labelledby="accH"><h2 class="sect-h" id="accH">Account</h2>
       <div class="group" id="accBox"><div class="row">${ic('user')}<span class="grow">Loading...</span></div></div>
@@ -6969,36 +7039,8 @@ function renderSettings() {
       </div>
       <p class="foot" id="ssMsg">Takes about a minute. The show keeps playing while GlowBop tries faster speeds on each light.</p></section>
 
-    <section class="sect" aria-labelledby="shH"><h2 class="sect-h" id="shH">Share the remote</h2>
-      <div class="group"><div class="qrw"><img id="suQr" alt="QR code for the GlowBop remote" hidden>
-        <ol><li>Their phone or iPad joins the <b>same Wi-Fi</b> as the GlowBop computer (not the guest network).</li><li>Point the camera at the code, or type <code id="suLink">...</code></li><li>Tap Share, then <b>Add to Home Screen</b> for the GlowBop icon.</li></ol></div>
-        <div class="rowbtns"><button class="k44 tinted" id="suShare">${ic('share')}Share</button><button class="k44 tinted" id="suCopy">${ic('copy')}Copy link</button></div></div>
-      <p class="foot">Not connecting? Same Wi-Fi on both, VPN off on the phone, and if Windows asks, allow GlowBop on private networks. TikTok (Surplife) curtains use Bluetooth, so keep the computer within about 30 ft of them.</p></section>
-
     <section class="sect" aria-labelledby="nsH"><h2 class="sect-h" id="nsH">Your network</h2>
       <div class="group"><button class="row nav" data-act="ns-open">${ic('radio')}<span class="grow">Set up your network<small>A five minute check: the quietest Wi-Fi channel and your router's steps</small></span>${ic('chev','chev')}</button></div></section>
-
-    <section class="sect" aria-labelledby="scrH"><h2 class="sect-h" id="scrH">This screen</h2>
-      <div class="group">
-        <div class="row">${ic('sun')}<span class="grow">Keep the screen on<small>Like a video app. Turn off to save battery.</small></span><input type="checkbox" class="sw" role="switch" id="awSw" aria-label="Keep the screen on"></div>
-        <div class="row">${ic('wave')}<span class="grow">Calm background<small>Now and then a soft wave of light drifts behind the page</small></span><input type="checkbox" class="sw" role="switch" data-sw="bgw" ${BGW.on ? 'checked' : ''} aria-label="Calm background"></div>
-        <div class="row">${ic('sparkle')}<span class="grow">Live lights in the top bar<small>The long pink bar shows your lights, live. iPads sideways and computers.</small></span><input type="checkbox" class="sw" role="switch" data-sw="ldon" ${LD.on ? 'checked' : ''} aria-label="Live lights in the top bar"></div>
-        <button class="row nav" data-act="big-on">${ic('fit')}<span class="grow">Big screen<small>Your lights live, full screen, for a TV or projector</small></span>${ic('chev','chev')}</button>
-        <div class="row">${ic('textsize')}<span class="grow">Text size</span></div>
-        <div style="padding:0 16px 12px">${seg('fs', [['1', 'Normal'], ['1.12', 'Bigger'], ['1.25', 'Biggest']], fs)}</div>
-        <div class="row">${ic('palette')}<span class="grow">Look<small>Glow: keys filled with colour. Studio: outlined keys that light up when on.</small></span></div>
-        <div style="padding:0 16px 12px">${seg('gblook', [['glow', 'Glow'], ['studio', 'Studio']], window.GB && GB.theme ? GB.theme.get() : 'glow')}</div>
-        <div class="row">${ic('moon')}<span class="grow">Day or Night<small>Night: black keys with a faint glow. Day: bright, full-colour keys. Auto by time turns to Night at sunset where your lights are. The sun / moon key in the top bar flips it too.</small></span></div>
-        <div style="padding:0 16px 12px">${seg('gbmode', [['day', 'Day', 'sun'], ['night', 'Night', 'moon'], ['device', 'Match my device'], ['auto', 'Auto by time', 'clock']], dnPick(), 'dn4')}</div>
-      </div>
-      <div class="group" id="sfxHost" style="margin-top:10px"></div>
-      <div class="group" style="margin-top:10px">
-        <div class="row">${ic('sparkle')}<span class="grow">Intro screen<small>The GlowBop logo bursts to life with its sound when the console opens. Phones and tablets need one tap to allow sound.</small></span></div>
-        <div style="padding:0 16px 12px">${seg('intro', [['sound', 'Sound'], ['silent', 'Silent'], ['off', 'Off']], window.GB && GB.intro ? GB.intro.pref() : 'sound')}</div>
-        <div class="row"><span class="grow">Full animation with Reduce Motion on<small>Plays the whole opening even when this device asks for less motion</small></span><input type="checkbox" class="sw" role="switch" id="introFull" aria-label="Full animation even when Reduce Motion is on"></div>
-        <div class="rowbtns"><button class="k44 tinted" id="introTry">${ic('play')}Play it now</button></div>
-      </div>
-      <p class="foot">Each phone or iPad remembers its own.</p></section>
 
     <section class="sect" aria-labelledby="siH"><h2 class="sect-h" id="siH">Song lookup</h2>
       <div class="group">
@@ -7015,10 +7057,6 @@ function renderSettings() {
         <div id="licRemoveRow" hidden><div class="rowbtns"><button class="k44 tinted" id="licRemove">${ic('unlink')}Move my license to another computer</button></div></div>
         <div id="asHomeRow" hidden><div class="row"><span class="grow">Preview as a Home user<small>Every screen shows what Home DJ owners see</small></span><input type="checkbox" class="sw" role="switch" id="asHomeSw" aria-label="Preview as a Home user"></div></div>
       </div></section>
-
-    <section class="sect" aria-labelledby="fixH"><h2 class="sect-h" id="fixH">Something not working?</h2>
-      <div class="group"><div class="rowbtns"><button class="k44 tinted" id="suRestart">${ic('refresh')}Restart GlowBop</button><button class="k44 tinted" id="suReload">${ic('phone')}Reload this screen</button><button class="k44 tinted" id="suShut">${ic('power')}Shut down GlowBop</button></div></div>
-      <p class="foot" id="suRestartFoot">Music won't play, a light dropped off, or a phone won't connect? Restart takes about 10 seconds and the song picks up where it left off.</p></section>
 
     <section class="sect" aria-labelledby="fbH"><h2 class="sect-h" id="fbH">Help and feedback</h2>
       <div class="group">
@@ -7337,10 +7375,7 @@ function renderScenes() {
   const st = S.status || {}, f = fireNow(), mir = mirAny(), scn = st.scene && st.scene.name, sc = S.sched.scenes || {}, now = S.sched.now, last = store.get('gb2_house_scene', null), pro = isPro();
   const colours = (f.colors && f.colors.length ? f.colors : Object.keys(FIRE_COLOURS));
   return `<div class="page1">
-    <div class="sect"><div class="sect-h">House scenes · one tap, whole house${now ? ' · now: ' + esc((sc[now.scene] || {}).name || now.scene) + (now.look ? ', ' + esc(now.look) + (now.n ? ` (${now.i} of ${now.n})` : '') : '') : ''}</div>
-      <div class="fgrid c4">${Object.entries(sc).map(([k, v]) => `<button class="k44 tinted ${(now && now.scene === k) || (!now && last === k) ? 'on' : ''}" data-hscene="${esc(k)}">${esc(v.name)}${v.n > 1 ? `<br><small style="font-weight:500;opacity:.85">${v.n} looks</small>` : ''}</button>`).join('')}</div>
-      <p class="foot">${pro ? 'Each scene sets the look, pace and brightness on every light, then moves through looks of the same mood every 4 min.' : 'House scenes come with GlowBop Pro.'} Schedules live on Pro home.</p></div>
-
+    <!-- Nov 27 (Graham: controls people use right away first): Fireplace, Quick scenes, Describe, then House scenes (Pro) and the mirror link -->
     <div class="sect"><div class="sect-h">Fireplace · ${f.on ? 'lit' : 'out'}</div>
       <button class="k56 ${f.on ? 'tinted' : 'filled'}" data-act="fire-toggle" style="width:100%">${ic('flame')}${f.on ? 'Put out the fire' : 'Light the fire'}</button>
       <div class="fgrid" style="margin-top:10px">${FIRE_STYLES.map(([k, n]) => `<button class="k44 tinted ${f.on && f.style === k ? 'on' : ''}" data-fstyle="${k}">${n}</button>`).join('')}</div>
@@ -7355,11 +7390,15 @@ function renderScenes() {
       <div class="fgrid c4">${Object.entries(PRESETS).map(([n, v], i) => `<button class="k44 tinted ${scn === v.name ? 'on' : ''}" data-preset="${i}">${esc(n.slice(n.indexOf(' ') + 1))}</button>`).join('')}</div>
       ${scn ? `<div style="margin-top:8px"><button class="k44 tinted" data-act="scene-stop">${ic('music')}Stop, back to the music</button></div>` : ''}</div>
 
-    <div class="sect"><div class="sect-h">Screen mirror · ${mir ? 'live' : 'off'}</div>
-      <div class="group">${mirRow(mir)}</div></div>
-
     <div class="sect"><div class="sect-h">Describe a scene</div><label class="vh" for="descIn">Describe a scene</label><textarea class="desc" id="descIn" placeholder="Like: slow purple lava with sparkles and a rainbow sprite"></textarea>
       <div style="margin-top:8px"><button class="k44 filled" data-act="describe">${ic('sparkle')}Play it</button></div></div>
+
+    <div class="sect"><div class="sect-h">House scenes · one tap, whole house${now ? ' · now: ' + esc((sc[now.scene] || {}).name || now.scene) + (now.look ? ', ' + esc(now.look) + (now.n ? ` (${now.i} of ${now.n})` : '') : '') : ''}</div>
+      <div class="fgrid c4">${Object.entries(sc).map(([k, v]) => `<button class="k44 tinted ${(now && now.scene === k) || (!now && last === k) ? 'on' : ''}" data-hscene="${esc(k)}">${esc(v.name)}${v.n > 1 ? `<br><small style="font-weight:500;opacity:.85">${v.n} looks</small>` : ''}</button>`).join('')}</div>
+      <p class="foot">${pro ? 'Each scene sets the look, pace and brightness on every light, then moves through looks of the same mood every 4 min.' : 'House scenes come with GlowBop Pro.'} Schedules live on Pro home.</p></div>
+
+    <div class="sect"><div class="sect-h">Screen mirror · ${mir ? 'live' : 'off'}</div>
+      <div class="group">${mirRow(mir)}</div></div>
   </div>`;
 }
 
@@ -7408,18 +7447,17 @@ function renderMirror() {
     <button class="k56 filled mirgo" data-act="mirror-toggle">${ic(mir ? 'stop' : 'play')}<span>${mir ? 'Stop mirroring' : 'Mirror my screen'}<small>${mir ? 'Back to the music show' : esc(sc.name + ' on ' + where)}</small></span></button>
     <p class="foot">Shows the laptop screen on your lights: TV shows, videos, games. Works best with the video full screen.</p>
 
+    <!-- Nov 27: Brightness, Which lights and Style first; Which screen and Area (set once) last -->
+    ${r.id ? `<div class="sect"><div class="sect-h">Brightness · ${esc(where)}</div><div class="group">${slider('sl-bright', 'Brightness', 'sun', Math.round(r.bright || 100), 1, 100, v => v + '%').replace('for="sl-bright"', 'for="sl-brightmr"').replace('id="sl-bright"', 'id="sl-brightmr"')}</div>
+      <p class="foot">The mirror uses each room's own brightness, the same as on Vibes.</p></div>` : ''}
+    ${S.data && rooms().length > 1 ? `<div class="sect"><div class="sect-h">Which lights</div>${roomChips()}</div>` : ''}
+    <div class="sect"><div class="sect-h">Style</div>${seg('mstyle', MIR_STYLES, S.mirStyle)}<p class="foot">${esc(MIR_STXT[S.mirStyle] || MIR_STXT.straight)}</p></div>
     <div class="sect"><div class="sect-h">Which screen</div>
       <div class="mscr">${!S.mirScreens ? `<button class="k56 tinted" disabled>${ic('laptop')}<span>Looking for screens<small>One moment</small></span></button>`
         : sc.L.length < 2 ? `<button class="k56 tinted on" disabled aria-pressed="true">${ic('laptop')}<span>Main screen<small>${sc.L[0] ? sc.L[0].w + ' × ' + sc.L[0].h : 'The laptop screen'}</small></span></button>`
         : sc.L.map(m => `<button class="k56 tinted ${m.i === sc.cur ? 'on' : ''}" data-mscreen="${m.i}" aria-pressed="${m.i === sc.cur}">${ic(m.primary ? 'laptop' : 'monitor')}<span>Screen ${m.i}${m.primary ? ' (main)' : ''}<small>${m.w} × ${m.h}</small></span></button>`).join('')}</div>
       <p class="foot">${S.mirScreens && sc.L.length > 1 ? 'Pick the screen the video plays on. GlowBop remembers it.' : 'Plug in a second screen and it shows here to pick.'}</p></div>
-
-    ${S.data && rooms().length > 1 ? `<div class="sect"><div class="sect-h">Which lights</div>${roomChips()}</div>` : ''}
-
-    <div class="sect"><div class="sect-h">Style</div>${seg('mstyle', MIR_STYLES, S.mirStyle)}<p class="foot">${esc(MIR_STXT[S.mirStyle] || MIR_STXT.straight)}</p></div>
     <div class="sect"><div class="sect-h">Area</div>${seg('marea', [['smart','Smart fill','fit'],['center','Centre zoom','target']], S.mirArea)}<p class="foot">${esc(MIR_ATXT[S.mirArea] || MIR_ATXT.smart)}</p></div>
-    ${r.id ? `<div class="sect"><div class="sect-h">Brightness · ${esc(where)}</div><div class="group">${slider('sl-bright', 'Brightness', 'sun', Math.round(r.bright || 100), 1, 100, v => v + '%').replace('for="sl-bright"', 'for="sl-brightmr"').replace('id="sl-bright"', 'id="sl-brightmr"')}</div>
-      <p class="foot">The mirror uses each room's own brightness, the same as on Vibes.</p></div>` : ''}
   </div>`;
 }
 
@@ -7899,12 +7937,13 @@ function renderSports() {
   const left = `<div class="sbc${mode === 'off' ? ' off' : ''}" role="group" aria-label="Scoreboard"><span class="tag${liveIn ? ' live' : mode !== 'off' ? ' on' : ''}">${mode === 'off' ? 'Off' : liveIn ? 'Live' : 'On the wall'}</span>${info ? `<span class="info">${esc(info)}</span>` : ''}
       <div class="sb-in">${spBoardInner(mode === 'off' ? (SB.mode || 'game') : mode, sp)}</div></div>
     ${seg('spmode', [['off', 'Off'], ['game', 'Game Day'], ['live', 'Live Fan'], ['f1', 'F1']], bOn ? 'live' : mode, 'strong sp-modes')}
-    <div class="group" style="margin-top:12px"><div class="row"><span class="grow">Play details<small>Show who made each play, scrolling slowly. Scores and big words like GOAL always show.</small></span><input type="checkbox" class="sw" role="switch" data-sw="spplays" ${SB.plays ? 'checked' : ''} aria-label="Play details"></div>
+    ${mode === 'game' ? spGameDay(sp) : ''}${fanVis ? spFan(mode, lg, bk) : ''}${spGC(mode)}${mode === 'f1' ? spF1() : ''}${boards.map(k => spBoardPanel(k, fanVis && bk === k && S.spBoard !== k)).join('')}
+    <!-- Nov 27 (Graham: controls people use right away first): the score keys first, these settings under them -->
+    <div class="sect-h" style="margin-top:18px">Scoreboard settings</div><div class="group"><div class="row"><span class="grow">Play details<small>Show who made each play, scrolling slowly. Scores and big words like GOAL always show.</small></span><input type="checkbox" class="sw" role="switch" data-sw="spplays" ${SB.plays ? 'checked' : ''} aria-label="Play details"></div>
       <div class="row" style="display:block">${slider('sp-board', 'Score brightness', 'sun', Math.round((+((S.tn || {}).board) || 0.6) * 100), 20, 100, v => v + '%', 5)}${slider('sp-dim', 'Show behind the score', 'sparkle', Math.round((+((S.tn || {}).dim) || 0.55) * 100), 10, 90, v => v + '%', 5)}<small class="foot" style="display:block;margin:4px 0 0">Keep the show bright behind the score so the wall still feels alive.</small></div>
       <div class="row" style="display:block"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="grow" style="min-width:160px">Match my TV<small>${(+SB.delay || 0) ? 'Scores show ' + (+SB.delay) + ' s late to match your TV' : 'Scores show right away'}</small></span><button class="k44 icon44 tinted" data-spdelay="-1" aria-label="One second less">${ic('minus')}</button><b style="min-width:44px;text-align:center;font-variant-numeric:tabular-nums">${+SB.delay || 0} s</b><button class="k44 icon44 tinted" data-spdelay="1" aria-label="One second more">${ic('plus')}</button></div>
         <div style="display:flex;gap:6px;margin-top:8px">${[0, 10, 20, 30].map(n => `<button class="k36 chip ${(+SB.delay || 0) === n ? 'on' : ''}" data-spdelayto="${n}">${n} s</button>`).join('')}</div>
-        <small class="foot" style="display:block;margin:6px 0 0">If the Wall shows a score before your TV, add seconds.</small></div></div>
-    ${mode === 'game' ? spGameDay(sp) : ''}${fanVis ? spFan(mode, lg, bk) : ''}${spGC(mode)}${mode === 'f1' ? spF1() : ''}${boards.map(k => spBoardPanel(k, fanVis && bk === k && S.spBoard !== k)).join('')}`;
+        <small class="foot" style="display:block;margin:6px 0 0">If the Wall shows a score before your TV, add seconds.</small></div></div>`;
   return `<div class="spw"><div>${left}</div><div>${spLiveNow()}${spTonight()}${spOverlay()}</div></div>`;
 }
 function spAfter() { const p = $('#spF1P'); if (p && S.spF1P) p.value = S.spF1P; }
@@ -8321,8 +8360,8 @@ function lvFires(fd) {
 }
 function renderLive() {
   const fd = S.fd; if (!fd || !fd.feeds) return `<p class="empty">${S.lvErr ? 'Could not load the live feeds. Is GlowBop running?' : 'Loading live feeds...'}</p>`;
-  return `<div class="lvw"><div>${[lvPick, lvLoc, lvCountdown, lvWeather, lvStorm, lvWorld, lvTikTok].map(x => x(fd)).join('')}</div>
-    <div>${[lvOverhead, lvQuakes, lvAurora, lvLaunches, lvMoon, lvGlobe, lvVolcano, lvFires].map(x => x(fd)).join('')}</div></div>`;
+  return `<div class="lvw"><div>${[lvPick, lvCountdown, lvWeather, lvStorm, lvWorld, lvTikTok].map(x => x(fd)).join('')}</div>
+    <div>${[lvOverhead, lvQuakes, lvAurora, lvLaunches, lvMoon, lvGlobe, lvVolcano, lvFires, lvLoc].map(x => x(fd)).join('')}<!-- Nov 27: Your location (set once) last --></div></div>`;
 }
 
 /* input */
@@ -8928,8 +8967,11 @@ function txWallSect() {
   return `<div class="sect"><div class="sect-h">On the wall · ${v === 'off' ? 'off' : v === 'both' ? 'taking turns' : v + ' on'}</div>
     ${rs.length ? `<div class="stagecard"><div class="pics n${Math.min(3, rs.length)}">${rs.map(x => `<div><canvas class="live" data-room="${esc(x.id)}" aria-label="Live picture of ${esc(x.name)}"></canvas>${rs.length > 1 ? `<span class="rl">${esc(x.name)}</span>` : ''}</div>`).join('')}</div></div>` : ''}
     <div style="margin-top:10px">${txSeg('tx-wall', 'What shows on the wall', [['off', 'Off', 'power'], ['text', 'Text'], ['logo', 'Logo'], ['both', 'Both']], v, 'strong')}</div>
-    <p class="foot">${note}</p>
-    <div class="sect-h" style="margin-top:14px">Layer</div>
+    <p class="foot">${note}</p></div>`;
+}
+/* Nov 27 (Graham: controls people use right away go first): Layer and "Flash a word on every drop" come after the Text and Logo sections */
+function txLayerSect() {
+  return `<div class="sect"><div class="sect-h">Layer</div>
     ${txSeg('tx-layer', 'Layer', [['over', 'Overlay'], ['solo', 'Spotlight']], TXV.layer)}
     <p class="foot">Overlay: the show keeps playing behind your words and logo. Spotlight: the show dims to a soft glow.</p>
     <div class="group" style="margin-top:10px">${txSw('drop', TXV.drop, 'Flash a word on every drop')}
@@ -9035,7 +9077,7 @@ function sgSignTab() {
 }
 function renderText() {
   if (!S.tx) return `<p class="empty">${S.txErr ? 'Could not load Text & sign. Is GlowBop running?' : 'Loading Text & sign...'}</p>`;
-  return `<div class="txw"><div>${txWallSect()}${txTextSect()}${txLogoSect()}</div><div>${sgSect()}</div></div>`;
+  return `<div class="txw"><div>${txWallSect()}${txTextSect()}${txLogoSect()}${txLayerSect()}</div><div>${sgSect()}</div></div>`;
 }
 
 /* input */
@@ -9251,11 +9293,12 @@ function renderLooks() {
   ${q ? '' : `<div class="cats" role="radiogroup" aria-label="Category">${cats.map(([c, n]) => `<button class="k36 chip ${S.cat === c ? 'on' : ''}" role="radio" aria-checked="${S.cat === c}" data-cat="${c}">${esc(n)}</button>`).join('')}</div>`}
   ${!q && S.cat === 'all' ? afChips(out) : ''}
   <p class="hint">${!q && S.cat === 'all' ? afHint() : !q && S.cat === 'show' ? 'Tap a look to pin it on ' + esc(roomLabel()) + '. The music show keeps dancing to the beat in that look.' : S.layering ? 'Tap a look to play it on top of what plays now.' : S.lkEdit ? 'Quick pins a look to your Quick row on Vibes. Remove takes a favourite out.' : 'Tap a look to play it on ' + esc(roomLabel()) + '.'}</p>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px"><button class="k44 tinted holdable" data-act="surprise"${holdAttr()}>${ic('dice')}Surprise</button>${playAllKey('k44')}<button class="k44 tinted" data-dz="createvibe">${ic('plus')}Create my vibe</button>${layerKey()}<button class="k44 tinted" data-act="lk-edit" aria-pressed="${!!S.lkEdit}">${ic(S.lkEdit ? 'check' : 'edit')}${S.lkEdit ? 'Done' : 'Edit'}</button></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px"><button class="k44 tinted holdable" data-act="surprise"${holdAttr()}>${ic('dice')}Surprise</button>${playAllKey('k44')}${S.lkEdit || S.layering ? `<button class="k44 tinted" data-dz="createvibe">${ic('plus')}Create my vibe</button>${layerKey()}<button class="k44 tinted" data-act="lk-edit" aria-pressed="${!!S.lkEdit}">${ic(S.lkEdit ? 'check' : 'edit')}${S.lkEdit ? 'Done' : 'Edit'}</button>` : ''}</div>
   ${!q && S.cat === 'fire' ? `<div class="group mirjump">${mirRow(mirAny())}</div>` : ''}
   ${!q && S.cat === 'show' ? slkHTML() : ''}<div class="grid"${(!q && S.cat === 'show') || (q && !list.length && slkFind(q).length) ? ' hidden' : ''}>${shown.map(x => { const pl = x.b.fx ? afPinned() && S.afPin === x.b.fx : x.name === now, sub = pl ? (x.b.fx ? 'Pinned' : 'Playing') : x.cat === 'all' ? x.sub : hasNoShuffle() && x.b.vibe && (S.data.noshuffle || []).includes(x.b.vibe) ? 'Not in shuffle' : q ? (x.cat === 'mine' ? 'Favourite' : x.cat === 'made' ? 'Made for your ' + shape : CATNAME[x.cat] || 'Classic') : '';   // the category line only when searching
     return `<div class="lt ${pl ? 'playing' : ''}"><button class="pl holdable" data-pick="look:${list.indexOf(x)}" title="${esc(x.name)}" aria-label="${esc(x.name + (sub ? ', ' + sub : ''))}"${pl ? ' aria-current="true"' : ''}${holdAttr()}>${picArt(shape, x.pic)}<span class="nm">${esc(x.name)}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</button>${S.lkEdit && !x.b.fx ? lkKeys(x, list.indexOf(x)) : ''}</div>`; }).join('') || `<p class="empty">${S.cat === 'mine' && !q ? 'No favourites yet. On Vibes, tap the heart on the live picture to keep what is playing.' : 'No looks match.'}</p>`}</div>
-  ${list.length > shown.length ? `<div class="more-btn"><button class="k44 tinted" data-act="showmore">Show ${Math.min(120, list.length - shown.length)} more</button></div>` : ''}${q ? slkSearchHTML(q) : ''}`;
+  ${list.length > shown.length ? `<div class="more-btn"><button class="k44 tinted" data-act="showmore">Show ${Math.min(120, list.length - shown.length)} more</button></div>` : ''}${q ? slkSearchHTML(q) : ''}
+  ${S.lkEdit || S.layering ? '' : `<div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 0"><button class="k44 tinted" data-dz="createvibe">${ic('plus')}Create my vibe</button>${layerKey()}<button class="k44 tinted" data-act="lk-edit" aria-pressed="${!!S.lkEdit}">${ic(S.lkEdit ? 'check' : 'edit')}${S.lkEdit ? 'Done' : 'Edit'}</button></div>`}`;   // Nov 27 (Graham: controls people use right away go first): Create my vibe, Layer two looks and Edit under the grid; they come back up while Edit or Layer is on
 }
 
 /* ---------- SHOW LOOKS (Nov 26): every look in the music show's GET /api/catalog .looks, read fresh each time Looks opens and every
@@ -9349,11 +9392,12 @@ function hideClassicChrome(f) {   // the classic console's own rail, header and 
 }
 function renderMore() {
   const a = S.account || {}, accSub = !a.configured ? 'Not set up yet' : a.signed_in ? (a.email || a.name || 'Signed in') : a.pending ? 'Finish signing in' : 'Sign in with Google';
-  return `<div class="sect"><div class="group"><button class="row nav" data-go="settings" data-acc="1">${ic('user')}<span class="grow">Account<small>${esc(accSub)}</small></span>${ic('chev','chev')}</button></div></div>` + NAV.slice(1).map(([g, items]) => `<div class="sect mnav"><div class="sect-h">${g}</div><div class="group">${items.map(([id, name, i, , pro]) => `<button class="row nav" data-go="${id}">${ic(i)}<span class="grow">${name}</span>${pro ? '<span class="val">Pro</span>' : ''}${ic('chev','chev')}</button>`).join('')}</div></div>`).join('') +
-    `<div class="sect"><div class="group"><button class="row nav" data-act="su-open">${ic('check')}<span class="grow">Get set up<small>${setupLeft() ? 5 - setupLeft() + ' of 5 done' : 'All done'}</small></span>${ic('chev','chev')}</button>
-</div></div>` +
+  return NAV.slice(1).map(([g, items]) => `<div class="sect mnav"><div class="sect-h">${g}</div><div class="group">${items.map(([id, name, i, , pro]) => `<button class="row nav" data-go="${id}">${ic(i)}<span class="grow">${name}</span>${pro ? '<span class="val">Pro</span>' : ''}${ic('chev','chev')}</button>`).join('')}</div></div>`).join('') +
     `<div class="sect"><div class="sect-h">Screens</div><div class="group"><button class="row nav" data-go="mirror">${ic('screen')}<span class="grow">Screen mirror<small>Show the laptop screen on your lights: TV, videos, games</small></span>${ic('chev','chev')}</button>
       <button class="row nav" data-act="big-on">${ic('fit')}<span class="grow">Big screen<small>Your lights live, full screen, for a TV or projector</small></span>${ic('chev','chev')}</button></div></div>` +
+    `<div class="sect"><div class="group"><button class="row nav" data-act="su-open">${ic('check')}<span class="grow">Get set up<small>${setupLeft() ? 5 - setupLeft() + ' of 5 done' : 'All done'}</small></span>${ic('chev','chev')}</button>
+</div></div>` +
+    `<div class="sect"><div class="group"><button class="row nav" data-go="settings" data-acc="1">${ic('user')}<span class="grow">Account<small>${esc(accSub)}</small></span>${ic('chev','chev')}</button></div></div>` +   // Nov 27 (Graham: controls people use right away first): pages, Screens, then Get set up and Account
     geMoreHelp() +   // group E4: the guide and FEATURES (guide.js lines 227-241)
     `` +
     `<div class="sect"><div class="group"><button class="row nav" data-act="shutdown">${ic('power')}<span class="grow">Shut down GlowBop<small>Lights off or keep going, then GlowBop stops</small></span>${ic('chev','chev')}</button></div></div>`;
@@ -18714,6 +18758,9 @@ document.addEventListener('click', e => {
     case 'ld-ctl': ldControl(S.ldMenu); break;
     case 'ld-normal': { const c = S.ldMenu || {}; S.ldMenu = false; renderOver(); postLight({room: c.id, on: true, mode: 'show'}).then(j => { if (j) { toast(c.name + ' is back to the music'); loadLight(true); } }); break; }
     case 'bri-close': S.briPop = false; renderOver(); break;
+    case 'shine-open': S.briPop = false; S.shSheet = true; BL.q = ''; BL.more = 60; BL.fx = null; renderOver(); shineLoadFx(); break;
+    case 'shine-close': S.shSheet = false; renderOver(); break;
+    case 'shine-more': BL.more += 60; { const el = document.getElementById('shList'); if (el) el.innerHTML = shineRows(); } break;
     case 'fullview': fullView(!S.fullv); break;
     case 'st-ovr': ovReleaseAll(); break;
     case 'st-fad': go('board'); break;
@@ -18825,6 +18872,7 @@ document.addEventListener('input', e => {
   if (t.dataset.sl) {
     const id = t.dataset.sl, v = +t.value, min = +t.min, max = +t.max; t.style.setProperty('--p', (v - min) / (max - min) * 100 + '%');
     const o = t.parentElement.querySelector('output');
+    if (id === 'sl-shine') { o.textContent = v + '%'; if (BL.sh) BL.sh.level = v; clearTimeout(slT.sh); slT.sh = setTimeout(() => blSet({shine: {level: v}}), 250); }
     if (id === 'sl-bsteady') { o.textContent = v + '%'; BL.level = blStLv(v); clearTimeout(slT.bl); slT.bl = setTimeout(() => blSet({level: BL.level, override: true}), 250); }
     if (id === 'sl-blevel') { o.textContent = blFmt(v); BL.level = v; clearTimeout(slT.bl); slT.bl = setTimeout(() => blSet(BL.ovr ? {level: v, override: true} : {level: v}), 250); }
     if (id === 'sl-bright') { o.textContent = v + '%'; each(r => r.bright = v); clearTimeout(slT.b); slT.b = setTimeout(() => each(r => postLight({room: r.id, bright: v})), 150); }
