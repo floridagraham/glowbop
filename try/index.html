@@ -11,8 +11,8 @@
 <meta name="description" content="Play with the real GlowBop console right now: vibes, looks, DJ pads, fire, holidays, sports and live feeds on a pretend light wall. No laptop and no lights needed.">
 <link rel="icon" href="ui/icon-192.png">
 <script>if(/\/try$/.test(location.pathname))location.replace(location.pathname+"/"+location.search+location.hash);</script>
-<link rel="stylesheet" href="demo.css?v=1795826829">
-<script src="mock.js?v=1795826829"></script>
+<link rel="stylesheet" href="demo.css?v=1795827995">
+<script src="mock.js?v=1795827995"></script>
 
 <script>/* Night flash (Nov 26): set Day / Night before the first paint. ?theme= first, then this device's pick (gb2_theme), else the device's own
    light / dark setting ('auto' too, until the sun times load). applyTheme() at the end of the file is still the one that decides; it only confirms this. */
@@ -4963,25 +4963,41 @@ async function loadPics() {
    from the lights' own last pixels (/api/frames strips) are already curved, they only get the gain. Recipe: the knobs session, tested on live frames. */
 const LED_HX = Array.from({length: 256}, (_, v) => v.toString(16).padStart(2, '0'));
 const LED_LUT = new Float32Array(256), LED_ID = new Float32Array(256).map((_, v) => v / 255);
-let LED_C = 0; const ledPower = pw => { const c = (+pw > 0 ? +pw : 3.52) / 2.2; if (c === LED_C) return; LED_C = c; for (let v = 0; v < 256; v++) LED_LUT[v] = Math.pow(v / 255, c); };   // preview = raw ** (power / 2.2)
+/* Nov 27, later (Graham: blues and purples "filling in a dot, but it's either blank", it "looks so dramatically different sometimes", "not as fluid
+   as the actual wall"): the per-frame gain pumped (a dark frame lifted 4x, a bright one 1x) and raw ** (power / 2.2) pushed dim blue and purple to
+   black. Now a steady eye model, per bulb, no per-frame gain: the LED's own power per channel (raw ** power), its own colour kept pure, and its
+   brightness shown the way an eye sees an LED: min(1, 2.2 * cbrt(brightest channel)). Strips from /api/frames are LED values already (power 1).
+   Recipe and test: the knobs session (5 live frames, every lit dot stays visible, no frame-to-frame jump). */
+let LED_C = 0; const ledPower = pw => { const c = +pw > 0 ? +pw : 3.52; if (c === LED_C) return; LED_C = c; for (let v = 0; v < 256; v++) LED_LUT[v] = Math.pow(v / 255, c); };   // LED power = raw ** power
 ledPower(3.52);
-function ledHex(h, curve) {
-  if (typeof h !== 'string' || h.length < 6) return h; const n = h.length / 6 | 0, L = curve ? LED_LUT : LED_ID, a = new Float32Array(n * 3), mx = new Float32Array(n);
-  for (let i = 0; i < n; i++) { let m = 0; for (let k = 0; k < 3; k++) { const v = L[parseInt(h.substr(i * 6 + k * 2, 2), 16) || 0]; a[i * 3 + k] = v; if (v > m) m = v; } mx[i] = m; }
-  const srt = mx.slice().sort(), p = srt[Math.min(n - 1, Math.floor(n * .99))], gn = p > 0.004 ? Math.min(4, .95 / p) : 1; let o = '';
-  for (let i = 0; i < n * 3; i++) o += LED_HX[Math.min(255, Math.round(a[i] * gn * 255))];
+function ledHex(h, curve, mask) {
+  if (typeof h !== 'string' || h.length < 6) return h; const n = h.length / 6 | 0, L = curve ? LED_LUT : LED_ID; let o = '';
+  for (let i = 0; i < n; i++) { if (mask && !mask[i]) { o += '000000'; continue; }
+    const r = L[parseInt(h.substr(i * 6, 2), 16) || 0], g = L[parseInt(h.substr(i * 6 + 2, 2), 16) || 0], b = L[parseInt(h.substr(i * 6 + 4, 2), 16) || 0], m = Math.max(r, g, b);
+    if (m < 1e-9) { o += '000000'; continue; } const k = Math.min(1, 2.2 * Math.cbrt(m)) / m * 255;
+    o += LED_HX[Math.min(255, Math.round(r * k))] + LED_HX[Math.min(255, Math.round(g * k))] + LED_HX[Math.min(255, Math.round(b * k))]; }
   return o;
 }
-function ledHexOvr(h, sc) {   // Override (Nov 27): lit = its own colour, full, times the level; dark (max channel under 8) stays off
+function ledHexOvr(h, sc, mask) {   // Override (Nov 27): lit = its own colour, full, times the level; dark (max channel under 8) stays off
   if (typeof h !== 'string' || h.length < 6) return h; const n = h.length / 6 | 0; let o = '';
-  for (let i = 0; i < n; i++) { const r = parseInt(h.substr(i * 6, 2), 16) || 0, g = parseInt(h.substr(i * 6 + 2, 2), 16) || 0, b = parseInt(h.substr(i * 6 + 4, 2), 16) || 0, m = Math.max(r, g, b);
+  for (let i = 0; i < n; i++) { if (mask && !mask[i]) { o += '000000'; continue; } const r = parseInt(h.substr(i * 6, 2), 16) || 0, g = parseInt(h.substr(i * 6 + 2, 2), 16) || 0, b = parseInt(h.substr(i * 6 + 4, 2), 16) || 0, m = Math.max(r, g, b);
     o += m < 8 ? '000000' : LED_HX[Math.round(r / m * sc)] + LED_HX[Math.round(g / m * sc)] + LED_HX[Math.round(b / m * sc)]; }
   return o;
 }
-function ledFix(fr) {   // a /api/light/frames dict {room: {w, h, rgb}} or a /api/frames groups list [{rgb, strips: [{rgb}]}]
-  try { (Array.isArray(fr) ? fr : Object.values(fr || {})).forEach(f => { if (!f || f.led) return; f.led = 1;
-    if (BL.ovr) { if (f.rgb) f.rgb = ledHexOvr(f.rgb, 255 * Math.pow(Math.max(0, Math.min(100, BL.level)) / 100, 1 / 2.2)); return; }   // strips are already what the LEDs show
-    if (f.rgb) f.rgb = ledHex(f.rgb, true); (f.strips || []).forEach(t => { if (t && t.rgb) t.rgb = ledHex(t.rgb, false); }); }); } catch (e) {}
+/* Nov 27, later (Graham: "we don't have enough dots, or we're not putting the right programmed dots into the right places"): a room's picture is one
+   pixel per bulb, but its grid also holds cells where no light hangs (the 4-column gap between the two curtain pairs on the wall). Those cells now
+   stay dark, so the live view shows only real bulbs, where they hang. Boxes from /api/frames devices (x0..x1, y0..y1), read every 30 s. */
+const DEVB = {};
+async function devbLoad() { try { const r = await (await fetch('/api/frames', {cache: 'no-store'})).json();
+  (r.groups || []).forEach(g => { const d = g.devices || [], w = g.w, h = g.h; if (!d.length || !w || !h) { delete DEVB[g.id]; return; }
+    const m = new Uint8Array(w * h); d.forEach(b => { for (let y = Math.max(0, b.y0); y <= Math.min(h - 1, b.y1); y++) for (let x = Math.max(0, b.x0); x <= Math.min(w - 1, b.x1); x++) m[y * w + x] = 1; });
+    DEVB[g.id] = m.some(v => !v) ? {w, h, m} : null; }); } catch (e) {} }
+setTimeout(devbLoad, 500); setInterval(() => { if (document.visibilityState === 'visible') devbLoad(); }, 30000);
+function ledFix(fr) {   // a /api/light/frames dict {room: {w, h, rgb}} or a /api/frames groups list [{id, rgb, strips: [{rgb}]}]
+  try { (Array.isArray(fr) ? fr.map(f => [f && f.id, f]) : Object.entries(fr || {})).forEach(([id, f]) => { if (!f || f.led) return; f.led = 1;
+    const D = DEVB[id], mask = D && D.w === f.w && D.h === f.h ? D.m : null;
+    if (BL.ovr) { if (f.rgb) f.rgb = ledHexOvr(f.rgb, 255 * Math.pow(Math.max(0, Math.min(100, BL.level)) / 100, 1 / 2.2), mask); return; }   // strips are already what the LEDs show
+    if (f.rgb) f.rgb = ledHex(f.rgb, true, mask); (f.strips || []).forEach(t => { if (t && t.rgb) t.rgb = ledHex(t.rgb, false); }); }); } catch (e) {}
   return fr;
 }
 /* Nov 27 (Graham: "you just want them to be bright all the time or less all the time ... with the presets too, like where we're already at, and
@@ -5028,7 +5044,13 @@ let fBusy = false, OFFDOT = '#1b2a4a';   // washed-out dots draw as a dull dot t
 const picDay = el => document.documentElement.dataset.mode === 'light' && !(el && el.closest && el.closest('.bigs-pics'));
 const picOff = () => { const c = PCOL[S.screen] || '#ff3d9a'; if (picOff.k !== c) { picOff.k = c; picOff.a = c.match(/\w\w/g).map(x => Math.round(255 - (255 - parseInt(x, 16)) * .1)); picOff.v = `rgb(${picOff.a.join(',')})`; } return picOff.v; };
 const picLit = (r, gg, b) => { picOff(); const o = picOff.a, mx = Math.max(r, gg, b, 1), k = Math.max(.82, Math.pow(mx / 255, .35)); return [r, gg, b].map((v, i) => Math.round(o[i] + (v * 255 / mx - o[i]) * k)); };   // a lit bulb on white: its real colour, bold (Graham: "Make lights bolder"); only very dim bulbs fade a little
-const picRing = (g, r, gg, b) => { if (.2126 * r + .7152 * gg + .0722 * b > 185) { g.lineWidth = 1; g.strokeStyle = 'rgba(22,19,31,.28)'; g.stroke(); } };
+/* Nov 27, later (Graham: in the light theme "there's little black circles around things"): the hairline round a pale bulb is its own colour,
+   deeper, or the page's colour for a white bulb; never dark. */
+const picRingCol = (r, gg, b) => { const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); return mx - mn > mx * .15 ? `rgba(${Math.round(r * .62)},${Math.round(gg * .62)},${Math.round(b * .62)},.6)` : (PCOL[S.screen] || '#ff3d9a') + '80'; };
+/* Nov 27, later still (Graham: "There's little black lines around the lights every once in a while... it really shouldn't be there"): no outline at all.
+   A coloured bulb shows by its colour; a white bulb (pale, almost no colour) gets a light wash of the page colour over it, no line. */
+const picWhite = (r, gg, b) => { const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); return .2126 * r + .7152 * gg + .0722 * b > 185 && mx - mn <= mx * .15; };
+const picRing = (g, r, gg, b) => { if (picWhite(r, gg, b)) { g.fillStyle = (PCOL[S.screen] || '#ff3d9a') + '40'; g.fill(); } };
 /* C12 (Nov 25 leftovers): the live lights in the top rail (livedock.js, below in the group C part); it shares this one request */
 /* Nov 27 (Graham: "because we have the light walls... on every screen now, we don't need them in that top rail... just leave it as top rail"): the rail's
    live tiles are off by default and switched off once on every screen; Settings > This screen can still turn them on. */
@@ -5047,7 +5069,7 @@ async function frames() {
       for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) { const i = (y * f.w + x) * 6;
         const r = parseInt(f.rgb.substr(i, 2), 16), gg = parseInt(f.rgb.substr(i + 2, 2), 16), b = parseInt(f.rgb.substr(i + 4, 2), 16);
         if (r + gg + b < 12) continue; const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
-        const wo = mx - mn < mx * .35 && mx < 210; g.fillStyle = wo ? od : day ? `rgb(${picLit(r, gg, b)})` : `rgb(${r},${gg},${b})`; g.beginPath(); g.arc(ox + (x + .5) * cell, oy + (y + .5) * cell, rad, 0, 6.283); g.fill(); if (day && !wo) picRing(g, r, gg, b); } }); if (T3.cvs.size) { t3Load(); t3Kick(); } }
+        const wo = mx < 20;   /* Nov 27: was any greyish bulb under 210 (they showed as blank dots) */ g.fillStyle = wo ? od : day ? `rgb(${picLit(r, gg, b)})` : `rgb(${r},${gg},${b})`; g.beginPath(); g.arc(ox + (x + .5) * cell, oy + (y + .5) * cell, rad, 0, 6.283); g.fill(); if (day && !wo) picRing(g, r, gg, b); } }); if (T3.cvs.size) { t3Load(); t3Kick(); } }
   catch (e) { if (Object.keys(LD.FR).length) { LD.FR = {}; ldDraw(); } } fBusy = false;   // C12: no picture, the rail is its own pink again
 }
 
@@ -6156,7 +6178,7 @@ function t3Cols(room, m, day) {   // every bulb's fill now, worked out once per 
   const px = tvHex(f.rgb), n = m.n, fill = new Array(n), lv = new Float32Array(n), ring = new Uint8Array(n);
   for (let i = 0; i < n; i++) { const q = m.rc[i], j = (Math.min(f.h - 1, Math.max(0, Math.floor(q[0]))) * f.w + Math.min(f.w - 1, Math.max(0, Math.floor(q[1])))) * 3;
     const r = px[j] | 0, gg = px[j + 1] | 0, b = px[j + 2] | 0; lv[i] = Math.max(r, gg, b) / 255; if (r + gg + b < 12) { fill[i] = ''; continue; }
-    if (day) { fill[i] = `rgb(${picLit(r, gg, b)})`; ring[i] = .2126 * r + .7152 * gg + .0722 * b > 185 ? 1 : 0; }
+    if (day) { fill[i] = `rgb(${picLit(r, gg, b)})`; ring[i] = picWhite(r, gg, b) ? 1 : 0; }
     else { const mx = lv[i] * 255, s = Math.pow(lv[i], .55) * 255 / mx; fill[i] = `rgb(${Math.round(r * s)},${Math.round(gg * s)},${Math.round(b * s)})`; } }   // Night: a dim bulb lifted (its colour kept) so it still reads
   return (T3.cols[key] = {rgb: f.rgb, m, pk, fill, lv, ring});
 }
@@ -6181,7 +6203,7 @@ function t3Draw(cv, st) {
       const lv = C.lv[i]; g.fillStyle = fill;
       if (!day && !small) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = .14 * lv * a; g.beginPath(); g.arc(X[i], Y[i], rr * 2, 0, 6.2832); g.fill(); g.globalCompositeOperation = 'source-over'; }
       g.globalAlpha = (day ? 1 : .6 + .4 * lv) * a; g.beginPath(); g.arc(X[i], Y[i], rr, 0, 6.2832); g.fill();
-      if (day && !small && C.ring[i]) { g.lineWidth = 1; g.strokeStyle = 'rgba(22,19,31,.28)'; g.stroke(); } }
+      if (day && !small && C.ring[i]) { g.fillStyle = (PCOL[S.screen] || '#ff3d9a') + '40'; g.fill(); } }   // Nov 27: no outline, a white bulb gets a light wash
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
 }
 function t3Use(cv, room, rail) {   // a canvas that shows a tree room: the loop below draws it while it is on screen
