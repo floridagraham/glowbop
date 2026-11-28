@@ -2518,6 +2518,8 @@
       out.push(c.map(z => clamp(z | 0, 0, 255).toString(16).padStart(2, '0')).join('')); }
     return out;
   };
+  const BL_PRESETS = [{key: 'dramatic', name: 'Dramatic', level: 0, power: 3.96}, {key: 'current', name: 'Current', level: 7.9, power: 3.52}, {key: 'nov', name: 'Early November', level: 21.5, power: 2.88},
+    {key: 'screen', name: 'Like the screen', level: 39.7, power: 2.2}, {key: 'bright', name: 'Bright', level: 65.5, power: 1.5}, {key: 'always', name: 'Always bright', level: 100, power: 0.9}];
   const AI_SETTINGS = () => ({provider: 'claude', model: 'claude-sonnet-5-5', can_set_key: false, demo: true,
     keys: {claude: {has_key: false, ends: ''}, openai: {has_key: false, ends: ''}, grok: {has_key: false, ends: ''}, local: {has_key: true, ends: '', none_needed: true}}, providers: V2.ai.providers, prices: V2.ai.prices, mcp: {apps: [], full: false, block: '', config_path: ''}});
   function aiReply(text) {
@@ -2528,7 +2530,7 @@
     return 'In the demo a pretend assistant answers. On your laptop, Ask GlowBop changes looks, sets up your lights and answers questions about GlowBop. Try "make it a party".';
   }
   async function v2Handle(method, path, q, b) {
-    if (!/^\/api\/(light(\/frames|\/pics)?$|account|drive|hearts|mirror|ai\/|debug|sign|tree\/style|tree\/view|stage\/my|xl\/|f1\/|lights\/(scan|groups|hide|history|netcheck|netsetup|offshow|orient|overlap|reconnect)|layout\/(import|native)|status)/.test(path)) return null;
+    if (!/^\/api\/(brightlook$|light(\/frames|\/pics)?$|account|drive|hearts|mirror|ai\/|debug|sign|tree\/style|tree\/view|stage\/my|xl\/|f1\/|lights\/(scan|groups|hide|history|netcheck|netsetup|offshow|orient|overlap|reconnect)|layout\/(import|native)|status)/.test(path)) return null;
     await ready; await v2ready;
     const J_ = o => ({json: o});
     if (path === '/api/status' && method === 'GET') return J_(Object.assign(status(), {lights_health: healthMock(), groups: roomsGroups(), global_layers: [], nomusic: {on: false}, light_limit: null, lights_down: [], lights_tune: []}));
@@ -2545,6 +2547,13 @@
     if (path === '/api/mirror/screens') return J_({screens: [{x: 0, y: 0, w: 1920, h: 1080, primary: true, name: 'Laptop screen', i: 1}], pick: 0});
     if (path === '/api/mirror/preview') { const w = Math.min(64, +q.get('w') || 40), h = Math.min(40, +q.get('h') || 21); return J_({w, h, rgb: DEMO_SCREEN(w, h), waiting: false}); }
     if (path.startsWith('/api/mirror/')) return J_({ok: true});
+    if (path === '/api/brightlook') {   // Nov 27: Light level + Steady light (the app's brightlook.py), kept in memory for the demo
+      const L = V2S.bl || (V2S.bl = {level: 7.9, preset: 'current', override: false});
+      if (method !== 'GET' && b) { if (b.preset) { const p = BL_PRESETS.find(x => x.key === b.preset); if (p) { L.level = p.level; L.preset = p.key; } if (!('override' in b)) L.override = false; }
+        if (b.level != null) { L.level = Math.max(0, Math.min(100, +b.level || 0)); if (!b.preset) L.preset = (BL_PRESETS.find(x => Math.abs(x.level - L.level) < .05) || {}).key || null; }
+        if ('override' in b) L.override = !!b.override; if (L.override) L.preset = null; return J_({ok: true}); }
+      const pw = L.override ? 2.2 : (() => { const s = BL_PRESETS.slice().sort((x, y) => x.level - y.level); for (let i = 1; i < s.length; i++) if (L.level <= s[i].level) { const t = (L.level - s[i - 1].level) / (s[i].level - s[i - 1].level || 1); return s[i - 1].power + (s[i].power - s[i - 1].power) * t; } return s[s.length - 1].power; })();
+      return J_({level: L.level, power: pw, preset: L.preset, override: L.override, presets: BL_PRESETS.map(p => Object.assign({note: ''}, p))}); }
     if (path === '/api/ai/settings') return J_(method === 'GET' ? AI_SETTINGS() : Object.assign({ok: true}, AI_SETTINGS()));
     if (path === '/api/ai/chat') { V2S.ai++; return J_({cid: 'demo', reply: aiReply(b && b.text), cost: 0}); }
     if (path === '/api/ai/new') return J_({ok: true, cid: 'demo'});

@@ -11,8 +11,8 @@
 <meta name="description" content="Play with the real GlowBop console right now: vibes, looks, DJ pads, fire, holidays, sports and live feeds on a pretend light wall. No laptop and no lights needed.">
 <link rel="icon" href="ui/icon-192.png">
 <script>if(/\/try$/.test(location.pathname))location.replace(location.pathname+"/"+location.search+location.hash);</script>
-<link rel="stylesheet" href="demo.css?v=1795750121">
-<script src="mock.js?v=1795750121"></script>
+<link rel="stylesheet" href="demo.css?v=1795826829">
+<script src="mock.js?v=1795826829"></script>
 
 <script>/* Night flash (Nov 26): set Day / Night before the first paint. ?theme= first, then this device's pick (gb2_theme), else the device's own
    light / dark setting ('auto' too, until the sun times load). applyTheme() at the end of the file is still the one that decides; it only confirms this. */
@@ -82,7 +82,9 @@ html[data-mode=dark]{
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{margin:0;background:var(--bg);color:var(--label);font:17px/1.35 var(--sys);-webkit-font-smoothing:antialiased}
+html,html.bgw{background:var(--bg)}html.bgw body{background:transparent}
+#bgwall{position:fixed;inset:0;z-index:0;pointer-events:none;display:none}html.bgw #bgwall{display:block}html.bgw .app{position:relative;z-index:1}
+body{margin:0;background:var(--bg);color:var(--label);font:17px/1.35 var(--sys);-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 button:disabled{cursor:not-allowed}
@@ -203,6 +205,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .acts > :first-child{grid-column:1 / -1}
 @media (min-width:700px){.acts{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)}.acts > :first-child{grid-column:auto}}
+@media (min-width:700px){.acts.a4{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr))}}   /* Nov 27: Next, Hold, Surprise, Play all */
 .acts .k56{padding:0 10px}
 .holdbtn.on{background:var(--label);color:var(--bg)}
 .holdnote{margin:0;font-size:14px;color:var(--label2);display:flex;gap:8px;align-items:flex-start}
@@ -213,10 +216,10 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .strip-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .strip-h .seg{flex:1;max-width:460px}
 .tiles{display:flex;gap:12px;overflow-x:auto;padding:4px 4px 8px;scroll-snap-type:x proximity;scrollbar-width:thin}
-.tile{flex:0 0 132px;scroll-snap-align:start;text-align:left;border-radius:12px;padding:0;position:relative}
-.tile .art{display:block;width:132px;height:88px;border-radius:10px;background:#050407 center/cover no-repeat}
-.tile .nm{display:block;font-size:14px;font-weight:600;margin-top:6px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile .tg{display:block;font-size:12px;color:var(--label2)}
+.tile{flex:0 0 112px;min-height:44px;scroll-snap-align:start;text-align:left;border-radius:12px;padding:0;position:relative}
+.tile .art{display:block;position:relative;overflow:hidden;width:112px;height:75px;border-radius:10px;background:#050407 center/cover no-repeat}
+.tile .nm{display:block;font-size:13px;font-weight:600;margin-top:5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .tg{display:block;font-size:12px;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile.playing .art{outline:3px solid var(--afill);outline-offset:2px}
 .tile.playing .tg{color:var(--atext);font-weight:600}
 .empty{font-size:14px;color:var(--label2);padding:12px 2px}
@@ -233,13 +236,26 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .cats::-webkit-scrollbar{display:none}
 .cats .k36{flex:0 0 auto}
 .hint{font-size:14px;color:var(--label2);margin:2px 0 12px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.lt{position:relative}
-.lt .pl{display:block;width:100%;text-align:left;border-radius:12px}
-.lt .art{display:block;width:100%;aspect-ratio:4/3;border-radius:12px;background:#050407 center/cover no-repeat}
-.lt .nm{display:block;font-size:15px;font-weight:600;margin-top:7px;line-height:1.2}
-.lt .sub{display:block;font-size:13px;color:var(--label2)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}
+@media (min-width:520px){.grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}}
+/* Look cards (Nov 27, Graham: "smaller and have more on the screen and able to have the image load faster"): 3 across on a phone,
+   5 to 7 on iPad and laptop; name on one line (full name in title / aria-label); the picture is a lazy <img> over the gradient */
+.lt{position:relative;min-width:0}
+.lt .pl{display:block;width:100%;min-height:44px;text-align:left;border-radius:10px}
+.lt .art{display:block;position:relative;overflow:hidden;width:100%;aspect-ratio:4/3;border-radius:10px;background:#050407 center/cover no-repeat}
+.lt .nm{display:block;font-size:13px;font-weight:600;margin-top:5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lt .sub{display:block;font-size:12px;line-height:1.25;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lt.playing .art{outline:3px solid var(--afill);outline-offset:2px}
+.lt.playing .sub{color:var(--atext);font-weight:600}
+.lt .art > img,.tile .art > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .18s ease-out;pointer-events:none;-webkit-user-drag:none}
+.lt .art > img.on,.tile .art > img.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.lt .art > img,.tile .art > img{transition:none}}
+/* All effects (Nov 27, Graham: "Why don't I see the ability to just view them all?"): a music show effect the picture maker cannot draw
+   wears a swatch of its group's colours and a music mark (it plays in the music show) */
+.lt .art.af-sw{background-size:cover}
+.lt .af-b{position:absolute;z-index:1;right:6px;bottom:6px;display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:0;background:rgba(11,10,18,.6);color:#fff}
+.lt .af-b .ic{width:14px;height:14px}
+.cats.af-cats{padding-top:0}
 /* Show looks on Looks (Nov 26): the music show's own looks, pinned per room like DJ's vibe per screen */
 .slk-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 1px var(--sep)}
 .slk-top .grow{flex:1 1 220px;min-width:0}
@@ -247,16 +263,18 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .slk-top small{display:block;font-size:13px;color:var(--label2);margin-top:2px}
 .slk-top .k56{flex:0 0 auto}
 @media (max-width:480px){.slk-top .k56{width:100%}}
-.slk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-@media (min-width:600px){.slk-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
-.slk{display:flex;flex-direction:column;align-items:stretch;gap:7px;width:100%;min-height:96px;padding:10px;border-radius:12px;background:var(--card);color:var(--label);text-align:left;box-shadow:inset 0 0 0 1px var(--sep)}
-.slk .slk-sw{display:flex;height:30px;border-radius:8px;overflow:hidden;background:var(--fill);outline:1px solid var(--sep);outline-offset:-1px}
+.slk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (min-width:520px){.slk-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}}
+@media (min-width:700px){.slk-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}}
+@media (min-width:1100px){.slk-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+.slk{display:flex;flex-direction:column;align-items:stretch;gap:5px;width:100%;min-width:0;min-height:44px;padding:8px;border-radius:12px;background:var(--card);color:var(--label);text-align:left;box-shadow:inset 0 0 0 1px var(--sep)}
+.slk .slk-sw{display:flex;height:24px;border-radius:8px;overflow:hidden;background:var(--fill);outline:1px solid var(--sep);outline-offset:-1px}
 .slk .slk-sw i{flex:1 1 0}
 .slk .slk-sw .none{display:flex;align-items:center;justify-content:center;color:var(--atext)}
 .slk .slk-sw .none .ic{width:18px;height:18px}
-.slk .nm{font-size:15px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
-.slk .sub{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--label2)}
-.slk .sub .ic{width:14px;height:14px}
+.slk .nm{font-size:13px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slk .sub{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--label2);white-space:nowrap;overflow:hidden;min-width:0}
+.slk .sub .ic{width:13px;height:13px;flex:0 0 auto}
 .slk.now{box-shadow:inset 0 0 0 2px var(--fill2)}
 .slk.on{box-shadow:inset 0 0 0 3px var(--afill)}
 .slk.on .sub{color:var(--atext);font-weight:600}
@@ -390,6 +408,7 @@ select{min-height:44px;border-radius:10px;border:1px solid var(--sep);background
 .lrow .nm{font-weight:600}
 .lrow.room{flex-wrap:wrap}
 .lrow.room .rbtns{display:flex;gap:6px;flex-wrap:wrap;flex-basis:100%;order:3}
+@media (min-width:1100px){html .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
 @media (min-width:1100px){.lrow.room{flex-wrap:nowrap}.lrow.room .rbtns{flex-basis:auto;order:0}}
 .found{display:flex;align-items:center;gap:12px;padding:10px 16px}
 .found + .found{border-top:1px solid var(--sep)}
@@ -485,11 +504,12 @@ html[data-mode=light] .gbai-host:is(#gbaiQA,.aiSet) .aiTier[aria-pressed="true"]
 textarea.desc{width:100%;min-height:88px;border-radius:10px;border:1px solid var(--sep);background:var(--card);padding:10px 12px;font-size:16px;resize:vertical}
 .setupframe{display:block;width:100%;height:70dvh;border:0;border-radius:12px;background:var(--card)}
 @media (min-width:700px){
-  .app{grid-template-columns:240px minmax(0,1fr)}
+  .app{grid-template-columns:var(--sideW,240px) minmax(0,1fr)}   /* Nov 27 (Graham: "the side rail can basically just be that size"): as wide as the logo + GLOWBOP box, set by sideFit() */
   .side{display:flex;flex-direction:column;position:sticky;top:0;height:100dvh;overflow:hidden;background:color-mix(in oklab,var(--accent) 4%,var(--bg));border-right:1px solid var(--sep);padding:calc(12px + env(safe-area-inset-top,0px)) 10px 10px max(10px,env(safe-area-inset-left,0px))}
   .side .brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;padding:4px 8px 8px}
   .side .brand svg{width:26px;height:26px}
-  .side .list{flex:1;overflow:auto;scrollbar-width:thin}
+  .side .list{flex:1;overflow:auto;scrollbar-width:none;padding-bottom:28px;-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
+  .side .list::-webkit-scrollbar{display:none}   /* Nov 27 (Graham: "do we need the scroller on the side rail?"): no bar; it still scrolls (wheel, trackpad, touch, keys); a soft fade at the bottom says there's more */
   .side .gh{font-size:12px;font-weight:600;color:var(--label2);padding:12px 10px 4px;letter-spacing:.3px}
   .side .si{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;border-radius:8px;padding:0 10px;font-size:15px;text-align:left}
   .side .si .ic{width:20px;height:20px;color:var(--atext)}
@@ -507,7 +527,7 @@ textarea.desc{width:100%;min-height:88px;border-radius:10px;border:1px solid var
   .top .back span{display:inline}
   .meter .mt{display:inline}
   .view{padding:0 20px}
-  .grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px 10px}
   .toast{bottom:28px}
   .scrim{align-items:center}
   .sheet{width:min(560px,94vw);border-radius:16px;max-height:88dvh;padding-bottom:20px}
@@ -1391,7 +1411,22 @@ html[data-mode=dark] .bd-lp.recmode .bd-slot:not(.recording):not(.armed){border-
 :root{--railH:calc(56px + env(safe-area-inset-top,0px));--hold:#e08a00;--hold-t:#fff}
 html[data-mode=dark]{--hold:#ffb23d;--hold-t:#1a1000}
 @media (min-width:700px){:root{--railH:calc(60px + env(safe-area-inset-top,0px))}}
-.hd{--hh:26px;--hpad:12px;--cfs:17px;--pink:#ff3d9a;--violet:#9b3dff;--cyan:#33d6ff;--gold:#ffcc66;--amber:#ffb23d;--lav:#cc99ff;--night:#0d0a1a;
+/* Palette (Nov 27, corner 2): one set of variables colours the corner block, the rail bars (and the GLOWBOP box: faces 1-4 = rail 3-6) and the
+   side bar's group blocks. Night values here, Day below (the rail lightens itself for Day; the corner and the groups take deeper Day tones). */
+/* Nov 27 evening, Graham: "back to our colors and rearrange them in a more palatable way for our menus and our side rails and our top rail".
+   The classic console's own rainbow (app.css :root: pink, red, orange, amber, gold, lime, green, cyan, periwinkle, violet, lavender), arranged as
+   one spectrum. The corner block is pink like the classic elbow. Along the rail, warm to cool: GLOWBOP pink (its turning sides pink, violet,
+   cyan, gold as in the classic), then red, orange, light orange, amber and gold blocks, the Ask field lime, Big screen teal, SFX cyan,
+   Day / Night periwinkle, Power lavender. Down the side bar the five groups in rainbow order: Play pink, Make amber, Pro green, Setup cyan,
+   Help violet; every page a close shade of its group's colour (PCOL), so the list reads as bands. The open page's notch takes the colour
+   opposite its group (Play cyan, Make violet, Pro pink, Setup and Help amber), so it always stands out. Night values here, Day below. */
+:root{--corner:#ff3d9a;--rail-1:#ffb23d;--rail-2:#cc99ff;--rail-3:#ff3d9a;--rail-4:#9b3dff;--rail-5:#33d6ff;--rail-6:#ffcc66;
+  --rail-red:#ff4d6d;--rail-orange:#ff7a3d;--rail-tang:#ff9a3d;--rail-lime:#b6ff3d;--rail-teal:#2ee6c8;--rail-peri:#6677ff;--hl-y:#ffd23d;
+  --grp-play:#ff3d9a;--grp-make:#ffb23d;--grp-pro:#3ce08a;--grp-setup:#33d6ff;--grp-help:#9b3dff;
+  --notch:#33d6ff;--nt-play:#33d6ff;--nt-make:#9b3dff;--nt-pro:#ff3d9a;--nt-setup:#ffb23d;--nt-help:#ffb23d}
+html[data-mode=light]{--corner:#e8268a;--grp-play:#e8268a;--grp-make:#c77700;--grp-pro:#13945a;--grp-setup:#0b94b8;--grp-help:#7a2fd6;
+  --notch:#0b94b8;--nt-play:#0b94b8;--nt-make:#7a2fd6;--nt-pro:#e8268a;--nt-setup:#c77700;--nt-help:#c77700}
+.hd{--hh:26px;--hpad:12px;--cfs:17px;--pink:var(--rail-3);--violet:var(--rail-4);--cyan:var(--rail-5);--gold:var(--rail-6);--amber:var(--rail-1);--lav:var(--rail-2);--hd-red:var(--rail-red);--hd-orange:var(--rail-orange);--hd-tang:var(--rail-tang);--hd-lime:var(--rail-lime);--hd-teal:var(--rail-teal);--hd-peri:var(--rail-peri);--night:#0d0a1a;
   position:sticky;top:0;z-index:35;display:flex;align-items:center;gap:6px;height:var(--railH);
   padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));background:var(--bg)}
 @media (min-width:700px){.hd{--hh:30px;--hpad:14px;--cfs:20px;padding-left:max(10px,env(safe-area-inset-left,0px))}}
@@ -1401,10 +1436,15 @@ html[data-mode=dark]{--hold:#ffb23d;--hold-t:#1a1000}
   border-radius:calc(var(--hh) / 2) 0 0 calc(var(--hh) / 2);background:linear-gradient(90deg,var(--night) 0,var(--night) calc(var(--hh) * 1.2),var(--pink) calc(var(--hh) * 2.5))}
 @media (min-width:700px){.hd .elbow{flex:0 0 auto;width:230px;padding-left:calc(var(--hh) * .45);background:linear-gradient(90deg,var(--night) 0,var(--night) calc(var(--hh) * 1.6),var(--pink) calc(var(--hh) * 4))}}
 html[data-mode=light] .hd{--night:var(--bg)}
-#gbLogo{width:var(--hh);height:var(--hh);line-height:0;flex:0 0 auto}
+#gbLogo{width:calc(var(--hh) - 8px);height:calc(var(--hh) - 8px);line-height:0;flex:0 0 auto}
 #gbLogo svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 4px rgba(255,61,154,.55))}
-html[data-mode=light] #gbLogo circle[data-l="0"]{fill:#e2dbf2}
-html[data-mode=light] #gbLogo svg{filter:drop-shadow(0 0 1.5px rgba(155,61,255,.75))}
+/* the dot logo: only the lit dots draw (no dark "off" bulbs); colours come from these variables so each ground can tune them */
+#gbLogo{--lgc:#33d6ff;--lgv:#9b3dff;--lgp:#ff3d9a;--lgw:#fff}
+#gbLogo circle{stroke:var(--lgline,rgb(16 6 28 / .72));stroke-width:1.5}   /* corner 2: original colours in Day too; the hairline keeps a ring clear on a block of its own colour */
+#gbLogo circle[data-k=c]{fill:var(--lgc)}#gbLogo circle[data-k=v]{fill:var(--lgv)}#gbLogo circle[data-k=p]{fill:var(--lgp)}#gbLogo circle[data-k=w]{fill:var(--lgw)}
+#gbLogo circle.gl{fill:#fff}
+#gbLogo.vibe circle[data-s]{fill:var(--sun)}#gbLogo.vibe circle[data-s].gl{fill:#fff}   /* the Vibes sunset (rooms.js), glints still white */
+html[data-mode=light] #gbLogo svg{filter:none}   /* corner 2: the hairline does the job in Day; a glow muddied the original colours */
 /* from app.css lines 26-29 (the bars), square, rail height */
 #hd > .bars { height:var(--hh); display:flex; gap:6px; flex:1 1 auto; min-width:0; }
 #hd > .bars i { display:block; background:var(--c); flex:0 0 auto; width:var(--w, 26px); }
@@ -1424,7 +1464,7 @@ html[data-mode=light] #gbLogo svg{filter:drop-shadow(0 0 1.5px rgba(155,61,255,.
   35% { background:var(--pink); filter:brightness(1.3); transform:scale(1.03); box-shadow:0 0 22px 4px var(--pink); } 100% { filter:none; transform:none; box-shadow:none; } }
 @media (prefers-reduced-motion: reduce) { #hd > .bars b.beat, #hd > .bars b.build, #hd > .bars b.drop, #hd > .bars b.core, #hd > .bars b.core::after { animation:none; transform:none; } }
 /* from app.css lines 503-519: the GLOWBOP box (sizes itself to the word with a hidden .hdsz copy). v2: --hh comes from the rail */
-#hd > .bars b.cube3 { background:transparent; position:relative; perspective:420px; overflow:visible; }
+#hd > .bars b.cube3 { background:transparent; position:relative; perspective:420px; overflow:hidden; }   /* Nov 27: clip, so GLOWBOP shows once */
 #hd > .bars b.cube3 .hdsz { visibility:hidden; }
 #hd > .bars b.cube3 .hdcube { position:absolute; inset:0; transform-style:preserve-3d; transform-origin:50% 50% calc(var(--hh, 30px) / -2);
   transform:rotateX(var(--rx, 0deg)); transition:transform 1s cubic-bezier(.45,-0.35,.25,1.4); }
@@ -1432,12 +1472,17 @@ html[data-mode=light] #gbLogo svg{filter:drop-shadow(0 0 1.5px rgba(155,61,255,.
   backface-visibility:hidden; -webkit-backface-visibility:hidden; transform-origin:50% 50% calc(var(--hh, 30px) / -2); transform:rotateX(calc(var(--n) * 90deg)); }
 @media (prefers-reduced-motion: reduce) { #hd > .bars b.cube3 .hdcube { transition:none; } }
 #hd > .bars b.cube3.build, #hd > .bars b.cube3.drop { background:transparent; }
-#hd > .bars b.cube3 .hdsplit { position:absolute; inset:0; pointer-events:none; }
+#hd > .bars b.cube3 .hdsplit { position:absolute; inset:0; pointer-events:none; clip-path:inset(0); }   /* Nov 27: the turning letters stay inside the box too */
 #hd > .bars b.cube3 .hdl { position:absolute; top:0; bottom:0; transform-style:preserve-3d; transform-origin:50% 50% calc(var(--hh, 30px) / -2); transform:rotateX(var(--rx, 0deg)); }
 #hd > .bars b.cube3 .hdlf { position:absolute; inset:0; background:var(--fb); color:var(--ff); backface-visibility:hidden; -webkit-backface-visibility:hidden;
   transform-origin:50% 50% calc(var(--hh, 30px) / -2); transform:rotateX(calc(var(--n) * 90deg)); overflow:hidden; }
 #hd > .bars b.cube3 .hdlf i { position:absolute; top:50%; transform:translateY(-50%); font-style:normal; line-height:1; white-space:pre; }
 #hd > .bars b.cube3 .hdf.img { background-size:cover; background-position:center; background-repeat:no-repeat; }
+/* Nov 27: GLOWBOP shows once. Only the side the box is on (or turning to) carries the word; the side it leaves fades its word as the turn starts */
+#hd > .bars b.cube3 :is(.hdf,.hdlf){transition:-webkit-text-fill-color .12s}
+#hd > .bars b.cube3 :is(.hdf,.hdlf).cur{transition-delay:.12s}   /* the old word is gone before the new one comes in */
+#hd > .bars b.cube3 :is(.hdf,.hdlf):not(.cur){-webkit-text-fill-color:transparent}
+#hd > .bars b.cube3 .hdlf i{display:block!important;width:auto!important;background:none!important;box-shadow:none!important}   /* the rail's colour-block rules (.bars i) must not hide the letters */
 /* right end: sound bars (iPad / laptop), Ask and Power as rail-height colour bands, each a 44 px key */
 .hdr{display:flex;align-items:center;gap:6px;flex:0 0 auto}
 .hd .meter{min-height:44px;padding:0 4px}
@@ -1445,10 +1490,14 @@ html[data-mode=light] #gbLogo svg{filter:drop-shadow(0 0 1.5px rgba(155,61,255,.
 @media (max-width:699px){.hd .meter{display:none}}
 #hdR .meter.off .bars i{background:var(--warn)}   /* v2 fix e: the rail's No sound sign: every bar, still, in the warn colour */
 @media (min-width:1000px){#hdR .meter.off .mt{display:inline!important;color:var(--warn);font-weight:600}}
-.hd .band{--c:var(--amber);min-height:44px;min-width:44px;padding:0 10px;border-radius:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+.hd .band{--c:var(--hd-lime);min-height:44px;min-width:44px;padding:0 10px;border-radius:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;
   background:linear-gradient(var(--c),var(--c)) center / 100% var(--hh) no-repeat;color:#0b0a12;font:700 14px/1 var(--sys);white-space:nowrap}
 .hd .band .ic{width:18px;height:18px}
-.hd .band.ask{padding:0}
+.hd .band.ask{padding:0;--c:var(--gold)}
+/* Nov 27 (Graham: "the green could be a small one between the big screen and the Ask GlowBop box... I just meant move the order"): the small lime block */
+.hd .hdgap{display:block;flex:0 0 24px;width:24px;height:var(--hh);background:var(--hd-lime)}
+html.gb-studio .hd .hdgap{background:transparent;box-shadow:inset 0 0 0 2px var(--hd-lime)}
+@media (max-width:999px){.hd .hdgap{display:none}}
 .hd .band.pw{--c:var(--lav)}
 .hd .band.pw.off{background:linear-gradient(var(--bg),var(--bg)) center / calc(100% - 4px) calc(var(--hh) - 4px) no-repeat,linear-gradient(var(--c),var(--c)) center / 100% var(--hh) no-repeat;color:var(--label)}
 .hd .band.pw.off .ic{color:var(--c)}
@@ -1461,17 +1510,22 @@ html[data-mode=light] .hd .band.pw.off .ic{color:#8a2be2}
 html[data-mode=light] .hd .band.sfx.off .ic{color:#0a7d99}
 @media (max-width:699px){.hd .band.sfx{display:none}}
 @media (max-width:1099px){.hd .band.sfx span{display:none}}
-.hd .band.big{--c:#3ce08a}
+.hd .band.big{--c:var(--hd-teal)}
 @media (max-width:699px){.hd .band.big{display:none}}
 @media (min-width:700px) and (max-width:999px){#hdR .askf{flex-basis:200px}}   /* QA Nov 25: 250 px ran 2 to 4 px off an 820 px screen */
 @media (max-width:1279px){.hd .band.big span{display:none}}
 /* Day / Night (Nov 26, Graham: "is there a day theme a night theme?"): the rail's sun / moon key flips the look right away; the word shows on wide screens */
-.hd .band.dn{--c:var(--gold);padding:0}
-@media (min-width:1000px){#hdR .askf{flex-basis:232px}}   /* the Ask field gives the key its 50 px, so GLOWBOP stays where it was */
+.hd .band.dn{--c:var(--hd-peri);padding:0}
+html[data-mode=light]:not(.gb-studio) .hd .band.dn{--c:var(--hd-peri)}
+@media (min-width:1000px){#hdR .askf{flex-basis:232px}}
+@media (min-width:1000px){html:not(.lbar) #hdR{flex:8 1 auto;min-width:0}html:not(.lbar) #hdR .askf{flex:4 1 420px;max-width:820px}}   /* Nov 27: a longer Ask field once the rail's live tiles are gone */   /* the Ask field gives the key its 50 px, so GLOWBOP stays where it was */
 /* phones: room for the key without moving GLOWBOP: tighter gaps on the right end, a snugger cap (the logo still fits), and on the
    narrowest phones the small violet block steps aside, then the key (Settings > This screen still has the choice) */
 @media (max-width:699px){.hd{gap:4px}.hdr{gap:2px}.hd .elbow{min-width:calc(var(--hh) * 1.45)}}
 @media (max-width:389px){#hd > .bars i:nth-last-child(2){display:none}}
+@media (max-width:699px){html:not(.gb-studio) .hd .elbow{flex:0 0 auto;width:calc(var(--hh) * 1.45);min-width:0}
+  html:not(.gb-studio) #hd > .bars{flex:1 1 auto}
+  html:not(.gb-studio) #hd > .bars i:nth-last-child(2){display:block;flex:1 1 12px;min-width:0}}
 @media (max-width:365px){.hd .band.dn{display:none}}
 @media (max-width:520px){.seg.dn4{display:grid;grid-template-columns:1fr 1fr}}
 .setf .sfxpad{padding:0 16px 12px}
@@ -1482,14 +1536,14 @@ html[data-mode=light] .hd .band.sfx.off .ic{color:#0a7d99}
 .hd .askf{display:none}
 @media (min-width:700px){
   .hd .band.ask{display:none}
-  .hd .askf{--c:var(--amber);display:flex;flex:0 1 300px;min-width:150px;min-height:44px;gap:0;padding:0 0 0 10px;border-radius:0;background:linear-gradient(var(--c),var(--c)) center / 100% var(--hh) no-repeat;color:#0b0a12}
+  .hd .askf{--c:var(--gold);display:flex;flex:0 1 300px;min-width:150px;min-height:44px;gap:0;padding:0 0 0 10px;border-radius:0;background:linear-gradient(var(--c),var(--c)) center / 100% var(--hh) no-repeat;color:#0b0a12}
   .hd .askf input{color:#0b0a12;font-size:15px;min-height:44px}
-  .hd .askf input::placeholder{color:#5a3900}
+  .hd .askf input::placeholder{color:#4a3510}   /* Nov 27: dark amber on the gold Ask field */
   .hd .askf .ic{color:#0b0a12}
   .hd .askf .mic{width:44px;min-height:44px;border-radius:0;color:#0b0a12}
   .hd .askf .mic.on,.hd .askf .mic[aria-pressed=true]{background:linear-gradient(#e5484d,#e5484d) center / 100% var(--hh) no-repeat;color:#fff}
-  .hd .askf .go{width:44px;min-height:44px;border-radius:0;background:linear-gradient(#0b0a12,#0b0a12) center / 100% var(--hh) no-repeat}
-  .hd .askf .go .ic{color:var(--amber)}
+  .hd .askf .go{width:44px;min-height:44px;border-radius:0;background:none}   /* Nov 27 (Graham: "what's that black box next to the Ask GlowBop thing?"): Send is part of the green bar, a dark arrow, like Day */
+  .hd .askf .go .ic{color:#0b0a12}
 }
 /* the phone dock keeps #askP; it shows when the Ask band is tapped (or while you type or talk) so the bottom edge stays free */
 @media (max-width:699px){body:not(.askopen) .askdock .askf{display:none}}
@@ -1573,6 +1627,7 @@ html[data-mode=light]:not(.gb-studio) .seg.mode button.on[data-v=fun]{background
 /* Vibes (button audit, mockup-colour/AUDIT.md): Next first with Hold and Surprise as narrow tiles beside it, Calm / Fun / Music below at 44,
    finger-sized room chips and tabs, My mix as one row, Brightness on the phone's main screen, a 300 px right panel from 1024 px */
 .vibes .acts{display:grid;grid-template-columns:minmax(0,1fr) 76px 76px;gap:8px}
+.vibes .acts.a4{grid-template-columns:minmax(0,1fr) 76px 76px 76px}   /* Nov 27: + Play all */
 .vibes .acts > :first-child{grid-column:auto}
 .ktile{min-height:56px;width:76px;border-radius:12px;background:var(--fill);color:var(--label);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:600;padding:0 4px;white-space:nowrap}
 .ktile .ic{width:22px;height:22px}
@@ -1623,32 +1678,113 @@ html[data-mode=dark]:not(.gb-studio) .seg.mode button.on[data-v=fun]{background:
 html[data-mode=dark]:not(.gb-studio) .seg.mode button.on[data-v=music]{background:color-mix(in oklab,var(--mm) 30%,#000);color:#fff;box-shadow:inset 0 0 0 1.5px var(--mm)}
 html[data-mode=dark]:not(.gb-studio) .holdbtn.on{background:color-mix(in oklab,var(--hold) 24%,#000);color:#fff;box-shadow:inset 0 0 0 1.5px var(--hold)}
 html[data-mode=dark]:not(.gb-studio) .banner{box-shadow:inset 0 0 0 1px color-mix(in oklab,#ff9f0a 28%,transparent)}
-/* the rail: bands, the Ask field, the light-health score, the bars, the GLOWBOP box and the logo cap (a thin edge where the colour was) */
-html[data-mode=dark] .hd{--night:#000;--pinkd:color-mix(in oklab,#ff3d9a 26%,#000)}
-html[data-mode=dark]:not(.gb-studio) .hd .elbow{background:linear-gradient(90deg,var(--night) 0,var(--night) calc(var(--hh) * 1.2),var(--pinkd) calc(var(--hh) * 2.5))}
-@media (min-width:700px){html[data-mode=dark]:not(.gb-studio) .hd .elbow{background:linear-gradient(90deg,var(--night) 0,var(--night) calc(var(--hh) * 1.6),var(--pinkd) calc(var(--hh) * 4))}}
-html[data-mode=dark]:not(.gb-studio).lbar .hd .elbow{background:linear-gradient(90deg,var(--night) 0,var(--night) calc(var(--hh) * 1.4),var(--pinkd) calc(var(--hh) * 2.6))}
-html[data-mode=dark]:not(.gb-studio) .hd .band:not(.off){background:linear-gradient(90deg,color-mix(in oklab,var(--c) 20%,#000),color-mix(in oklab,var(--c) 8%,#000)) center / calc(100% - 2px) calc(var(--hh) - 2px) no-repeat,linear-gradient(color-mix(in oklab,var(--c) 60%,transparent),color-mix(in oklab,var(--c) 60%,transparent)) center / 100% var(--hh) no-repeat;color:color-mix(in oklab,var(--c) 55%,#fff)}
-html[data-mode=dark]:not(.gb-studio) #hlBadge{background:linear-gradient(90deg,color-mix(in oklab,var(--k) 20%,#000),color-mix(in oklab,var(--k) 8%,#000)) center / calc(100% - 2px) calc(var(--hh,26px) - 2px) no-repeat,linear-gradient(color-mix(in oklab,var(--k) 60%,transparent),color-mix(in oklab,var(--k) 60%,transparent)) center / 100% var(--hh,26px) no-repeat;color:color-mix(in oklab,var(--k) 55%,#fff)}
+/* the rail (Nov 27, Graham: "the whole top rail should just be solid, and then in the studio one should be all the outlines"): Glow keeps every
+   rail piece solid in Night too (bands, Ask field, health score, bars, GLOWBOP box, logo cap); Studio turns them all to outlines. */
+html[data-mode=dark] .hd{--night:#000;--pinkd:color-mix(in oklab,var(--rail-3) 26%,#000)}
+/* ==== Day and calm (Graham, Nov 27: "i want the day look to be better", his pick "Calm white, like Night"): Night's calm flipped to light.
+   A soft off-white page, white cards with a hairline edge; the side list and the phone tab bar white keys with a faint gradient of each
+   page's rail colour (about 14 to 5 %), dark words and icons, the open page a stronger tint and a thin edge in its colour. One solid key per
+   view (the big 56 px key, Charge on DJ) in the accent; every other key, chip, segment, switch, banner and on state calm: white or a light
+   tint with dark words and a thin colour edge. The rail keeps its colours, lighter. The live light pictures sit on white (the Big screen
+   stays dark). Words AA, measured. Not in the Studio look, which draws its own outlines. ==== */
+html[data-mode=light]{--bg:#f7f7fa;--bg2:#f2f1f6;--card:#fff;--fill:#efeef4;--fill2:#e2e0ea;--sep:#e3e1ea;--label:#16131f;--label2:#575168;--segon:#fff;
+  --warnfill:#fff6ea;--prim-sh:none;--shadow:0 0 0 1px #e8e6ef,0 1px 2px rgb(22 19 31 / .04);--day-ink:color-mix(in oklab,var(--accent) 30%,#16131f)}
+/* the side list and the phone tab bar */
+html[data-mode=light] .side .si,html[data-mode=light] .tabbar button{background:linear-gradient(90deg,color-mix(in oklab,var(--c,#cc99ff) 14%,#fff),color-mix(in oklab,var(--c,#cc99ff) 5%,#fff));color:var(--label);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--c,#cc99ff) 18%,#e8e6ef)}
+html[data-mode=light] .side a.si:not(.on){color:var(--label)!important}
+html[data-mode=light] .side .si .sq,html[data-mode=light] .side .si > .ic,html[data-mode=light] .tabbar button .ic{color:color-mix(in oklab,var(--c,#cc99ff) 30%,#16131f)}
+html[data-mode=light] .side .si .pro{color:var(--label2)}
+html[data-mode=light] .side .si:hover:not(.on),html[data-mode=light] .tabbar button:hover:not(.on){box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--c,#cc99ff) 55%,#fff)}
+html[data-mode=light] .side .si.on,html[data-mode=light] .tabbar button.on{background:linear-gradient(90deg,color-mix(in oklab,var(--c,#cc99ff) 30%,#fff),color-mix(in oklab,var(--c,#cc99ff) 15%,#fff));color:var(--label);box-shadow:inset 0 0 0 1.5px var(--c,#cc99ff);font-weight:700}
+html[data-mode=light] .side .si.on .pro{color:var(--label)}
+/* keys: white with dark words and a thin accent edge; the view's one primary key (the big 56 px key, Charge on DJ) solid accent */
+html[data-mode=light]:not(.gb-studio) .filled{background:var(--card);color:var(--label);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--accent) 45%,#e3e1ea)}
+html[data-mode=light]:not(.gb-studio) .filled .ic{color:var(--atext)}
+html[data-mode=light]:not(.gb-studio) .k56.filled:not(.backvibes),html[data-mode=light]:not(.gb-studio) .bd .charge:not(.held):not(.full){background:var(--aon);color:#fff;box-shadow:0 1px 2px rgb(22 19 31 / .14)}
+html[data-mode=light]:not(.gb-studio) .k56.filled:not(.backvibes) .ic{color:#fff}
+html[data-mode=light]:not(.gb-studio) .tinted:not(.hed-bar *){background:var(--card);color:var(--label);box-shadow:inset 0 0 0 1px var(--sep)}
+/* on states: a light tint of the key's colour, dark words, a thin edge in it */
+html[data-mode=light]:not(.gb-studio) :is(.chip.on,.seg.strong button.on,.fgrid .k44.on,.pad.on,.mirp .mscr .k56.on,.setf .sfxgrid .k44.on){background:color-mix(in oklab,var(--c,var(--accent)) 14%,#fff);color:var(--label);border-color:transparent;box-shadow:inset 0 0 0 1.5px var(--c,var(--accent))}
+html[data-mode=light]:not(.gb-studio) .chip.on .zmini{color:inherit}
+html[data-mode=light]:not(.gb-studio) .seg.mode button.on[data-v=calm]{background:color-mix(in oklab,#087ba1 12%,#fff);color:var(--label);box-shadow:inset 0 0 0 1.5px #087ba1}
+html[data-mode=light]:not(.gb-studio) .seg.mode button.on[data-v=fun]{background:color-mix(in oklab,#d1227d 12%,#fff);color:var(--label);box-shadow:inset 0 0 0 1.5px #d1227d}
+html[data-mode=light]:not(.gb-studio) .seg.mode button.on[data-v=music]{background:color-mix(in oklab,#8a2be2 12%,#fff);color:var(--label);box-shadow:inset 0 0 0 1.5px #8a2be2}
+html[data-mode=light]:not(.gb-studio) .seg.mode button.on[data-v=calm] .ic{color:#087ba1}
+html[data-mode=light]:not(.gb-studio) .seg.mode button.on[data-v=fun] .ic{color:#d1227d}
+html[data-mode=light]:not(.gb-studio) .seg.mode button.on[data-v=music] .ic{color:#8a2be2}
+html[data-mode=light]:not(.gb-studio) .holdbtn.on{background:color-mix(in oklab,var(--hold) 16%,#fff);color:var(--label);box-shadow:inset 0 0 0 1.5px var(--hold)}
+html[data-mode=light]:not(.gb-studio) .sw{background:#e6e4ed;box-shadow:inset 0 0 0 1px #d8d5e2}
+html[data-mode=light]:not(.gb-studio) .sw:checked{background:color-mix(in oklab,var(--accent) 22%,#fff);box-shadow:inset 0 0 0 1.5px var(--aon)}
+html[data-mode=light]:not(.gb-studio) input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--day-ink) var(--p),var(--fill2) var(--p))}
+html[data-mode=light]:not(.gb-studio) input[type=range]::-moz-range-track{background:linear-gradient(90deg,var(--day-ink) var(--p),var(--fill2) var(--p))}
+html[data-mode=light]:not(.gb-studio) .banner{background:var(--card);box-shadow:inset 0 0 0 1px color-mix(in oklab,#e08a00 40%,#e3e1ea)}
+/* the rail: the same colours, lighter; the GLOWBOP box in dark words; the Ask key without its black block.
+   Nov 27 (Graham: "this green is just disruptive... change this box to... the yellowish one"): Ask GlowBop is gold, the block before it took the lime. */
+html[data-mode=light]:not(.gb-studio) .hd{--pink:color-mix(in oklab,var(--rail-3) 62%,#fff);--violet:color-mix(in oklab,var(--rail-4) 36%,#fff);--cyan:color-mix(in oklab,var(--rail-5) 46%,#fff);
+  --gold:color-mix(in oklab,var(--rail-6) 62%,#fff);--amber:color-mix(in oklab,var(--rail-1) 56%,#fff);--lav:color-mix(in oklab,var(--rail-2) 56%,#fff);--hd-red:color-mix(in oklab,var(--rail-red) 52%,#fff);--hd-orange:color-mix(in oklab,var(--rail-orange) 54%,#fff);--hd-tang:color-mix(in oklab,var(--rail-tang) 56%,#fff);--hd-lime:color-mix(in oklab,var(--rail-lime) 46%,#fff);--hd-teal:color-mix(in oklab,var(--rail-teal) 46%,#fff);--hd-peri:color-mix(in oklab,var(--rail-peri) 44%,#fff)}
+html[data-mode=light]:not(.gb-studio) .hd .band.big{--c:var(--hd-teal)}
+html[data-mode=light]:not(.gb-studio) #hlBadge{background:linear-gradient(color-mix(in oklab,var(--k) 46%,#fff),color-mix(in oklab,var(--k) 46%,#fff)) center / 100% var(--hh,26px) no-repeat}
+html[data-mode=light]:not(.gb-studio) #hd > .bars b.cube3 .hdf:not(.img),html[data-mode=light]:not(.gb-studio) #hd > .bars b.cube3 .hdlf{color:#16131f!important}
 @media (min-width:700px){
-  html[data-mode=dark]:not(.gb-studio) .hd .askf{background:linear-gradient(90deg,color-mix(in oklab,var(--c) 18%,#000),color-mix(in oklab,var(--c) 7%,#000)) center / calc(100% - 2px) calc(var(--hh) - 2px) no-repeat,linear-gradient(color-mix(in oklab,var(--c) 60%,transparent),color-mix(in oklab,var(--c) 60%,transparent)) center / 100% var(--hh) no-repeat;color:var(--label)}
-  html[data-mode=dark]:not(.gb-studio) .hd .askf input{color:var(--label)}
-  html[data-mode=dark]:not(.gb-studio) .hd .askf input::placeholder{color:var(--label2)}
-  html[data-mode=dark]:not(.gb-studio) .hd .askf .ic{color:color-mix(in oklab,var(--c) 60%,#fff)}
-  html[data-mode=dark]:not(.gb-studio) .hd .askf .mic:not(.on):not([aria-pressed=true]){color:color-mix(in oklab,var(--c) 60%,#fff)}
-  html[data-mode=dark]:not(.gb-studio) .hd .askf .go{background:none}
+  html[data-mode=light]:not(.gb-studio) .hd .askf input::placeholder{color:#4a3510}
+  html[data-mode=light]:not(.gb-studio) .hd .askf .go{background:none}
+  html[data-mode=light]:not(.gb-studio) .hd .askf .go .ic{color:#0b0a12}
 }
-html[data-mode=dark]:not(.gb-studio) #hd > .bars i:not(.grow),html[data-mode=dark]:not(.gb-studio):not(.lbar) #hd > .bars .grow,html[data-mode=dark]:not(.gb-studio) #hd > .bars .grow > .lbf{background:linear-gradient(90deg,color-mix(in oklab,var(--c) 22%,#000),color-mix(in oklab,var(--c) 9%,#000));box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--c) 55%,transparent)}
-html[data-mode=dark]:not(.gb-studio) #hd > .bars b:not(.cube3){background:linear-gradient(90deg,color-mix(in oklab,#ff3d9a 24%,#000),color-mix(in oklab,#ff3d9a 10%,#000));color:#ff6fb5;box-shadow:inset 0 0 0 1px color-mix(in oklab,#ff3d9a 60%,transparent)}
-html[data-mode=dark]:not(.gb-studio) #hd > .bars b.cube3 .hdf:not(.img),html[data-mode=dark]:not(.gb-studio) #hd > .bars b.cube3 .hdlf{background:color-mix(in oklab,var(--fb) 18%,#000)!important;color:color-mix(in oklab,var(--fb) 80%,#fff)!important}
-html[data-mode=dark]:not(.gb-studio) #hd > .bars b.cube3 .hdf:not(.img){box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--fb) 60%,transparent)}
+/* the live light pictures on white (Graham, Nov 27: "i want the light wall to be on a light background"); labels dark on a light chip */
+html[data-mode=light] .stagecard{background:#fff}
+html[data-mode=light] .stagecard .pics{background:var(--sep)}
+html[data-mode=light] .stagecard .pics > div{background:#fff}
+html[data-mode=light] .stagecard .rl{color:var(--label);background:rgb(255 255 255 / .9);box-shadow:0 0 0 1px var(--sep)}
+html[data-mode=light] .stagecard .cap{background:linear-gradient(rgb(255 255 255 / 0),rgb(255 255 255 / .94) 62%);color:var(--label)}
+html[data-mode=light] .stagecard .heart{color:var(--label);background:rgb(255 255 255 / .92);box-shadow:inset 0 0 0 1px var(--sep)}
+html[data-mode=light] .stagecard .pv{color:var(--label);background:rgb(255 255 255 / .92);box-shadow:0 0 0 1px var(--sep)}
+html[data-mode=light] :is(.stagecard .cap .fvk,.stagecard .cap .mirk,.stagecard > .fvk.abs,.mirp .mirst:not(.on)){color:var(--label);background:rgb(255 255 255 / .92);box-shadow:inset 0 0 0 1px var(--sep)}
+html[data-mode=light]:not(.gb-studio) .k56.filled:not(.backvibes) kbd{background:rgb(0 0 0 / .22);color:#fff}
+/* ==== LCARS side rail (Graham, Nov 27: "group colors blended with open with notch", mock-up B + C in GlowBop_redesign\mockup-lcars). From 700 px,
+   where the side list shows: the rail's left cap is a solid lavender LCARS elbow with a 26 px round outer corner; the dot logo sits straight on
+   the lavender (no window), and the rail flows into the side bar with ONE smooth elliptical sweep (Nov 27: "no step"), 64 px wide, ending
+   where the first group's bar block ends (94 px from the top), so it lines up with the bar. Below it a thin 8 px bar with square ends runs
+   down the side list's outer edge, one block per group (Play pink, Make amber, Pro lavender, Setup cyan, Help indigo) with 4 px gaps; the open
+   page gets a notch, a block 4 px wider in its own colour, with a 4 px gap above and below. No gradient, no glow. The side list gets 20 px more
+   room on the left; the keys stay as they are. Night and Day (Day in deeper tones). Studio keeps this frame too (Nov 27); only its keys go to outlines. ==== */
+@media (min-width:700px){
+  html{--lce:var(--corner);--lcp:var(--grp-play);--lcm:var(--grp-make);--lcr:var(--grp-pro);--lcs:var(--grp-setup);--lch:var(--grp-help)}
+  /* corner 2 (Graham, Nov 27: "2, with original colors"): the block hugs the logo, a 22 px outer round, and a tight 20 px quarter-round where it
+     turns down into the 8 px side bar; the bar still ends 94 px from the top, where the first group block ends. GLOWBOP sits right after it. */
+  html .hd .elbow{--lca:20px;flex:0 0 auto;width:calc(var(--hh) + 20px)!important;min-width:0;margin-right:-2px;position:relative;overflow:visible;padding-left:0;border-radius:22px 0 0 0;background:var(--lce)!important}
+  html .hd .elbow::before{content:"";position:absolute;left:0;top:0;width:calc(8px + var(--lca));height:calc(64px + var(--hh) / 2);border-radius:22px 0 0 0;pointer-events:none;
+    background:linear-gradient(var(--lce),var(--lce)) 0 0 / 8px 100% no-repeat,radial-gradient(circle at 100% 100%,transparent calc(var(--lca) - .5px),var(--lce) calc(var(--lca) + .5px)) 8px var(--hh) / var(--lca) var(--lca) no-repeat}
+  html #gbLogo{--lgs:calc(var(--hh) - 10px);position:absolute;left:calc((100% - var(--lgs)) / 2);top:5px;z-index:1;width:var(--lgs);height:var(--lgs);padding:2px;box-sizing:border-box;border-radius:6px;background:#0d0a1a}   /* Nov 27 evening (Graham: "nothing else goes to the edge of the bar"): 5 px in from the rail's edge, like GLOWBOP */
+  html #hd > .bars > b{order:-1}   /* the GLOWBOP box first on the rail, next to the logo; the live tiles and the blocks follow */
+  html #gbLogo svg{width:100%;height:100%;filter:none}
+  html .side .list{padding-left:20px}
+  html .side .list > :is(.gh,.si){position:relative}
+  html .side .list > :is(.gh,.si)::before{content:"";position:absolute;left:-20px;width:8px;top:0;bottom:-4px;background:var(--gc,var(--lce));pointer-events:none}
+  html .side .list > .gh::before{top:4px;bottom:0}
+  html .side .list > div.gh:nth-of-type(1)::before{top:0;bottom:4px}
+  html .side .list > div.gh:nth-of-type(1) ~ *{--gc:var(--lcp);--nt:var(--nt-play)}
+  html .side .list > div.gh:nth-of-type(2),html .side .list > div.gh:nth-of-type(2) ~ *{--gc:var(--lcm);--nt:var(--nt-make)}
+  html .side .list > div.gh:nth-of-type(3),html .side .list > div.gh:nth-of-type(3) ~ *{--gc:var(--lcr);--nt:var(--nt-pro)}
+  html .side .list > div.gh:nth-of-type(4),html .side .list > div.gh:nth-of-type(4) ~ *{--gc:var(--lcs);--nt:var(--nt-setup)}
+  html .side .list > div.gh:nth-of-type(5),html .side .list > div.gh:nth-of-type(5) ~ *{--gc:var(--lch);--nt:var(--nt-help)}
+  html .side .list > .si.on::before{width:12px;bottom:0;background:var(--nt,var(--notch))}
+  html .side .list > .si:has(+ .si.on)::before{bottom:0}
+  html .side .list > .gh:has(+ .si.on)::before{bottom:4px}
+  /* Nov 27 (Graham: "Fix Studio"): Studio keeps the same LCARS frame (corner, sweep, side bars, logo, GLOWBOP lockup); only the keys go to
+     outlines. This beats Studio's own 'top bar to lines' elbow rule (that one still covers phones, where there is no LCARS corner). */
+  html.gb-studio body #hd .elbow{background:var(--lce)!important;box-shadow:none!important}
+}
+html[data-mode=light] :is(.mini canvas,.tx-ba figure,.tx-stage){background:#fff;box-shadow:inset 0 0 0 1px var(--sep)}
+html[data-mode=light] .tx-ba figcaption{color:var(--label)}
+html[data-mode=light] .lbt .lbp{background:#fff}
+html[data-mode=light] .lbt .ini{background:rgb(255 255 255 / .92);color:#16131f;box-shadow:0 0 0 1px rgb(22 19 31 / .14)}
 </style>
 </head>
 <body>
 <div id="demoBar" role="note"><b class="dm-tag">DEMO</b><span class="dm-t"><span class="dm-l">This is </span>the real GlowBop console running on a <span class="dm-nw">pretend light wall.</span></span><a class="dm-go" href="/pricing.html"><span class="dm-l">Get it for your lights</span><span class="dm-s">Get it</span>&nbsp;&rarr;</a><a class="dm-x" href="/" aria-label="Exit the demo, back to glowbop.com">&#10005;<span class="dm-l">&nbsp;EXIT</span></a></div>
 <header class="hd" id="hd">
   <div class="elbow"><div class="gbsvg" id="gbLogo" role="img" aria-label="GlowBop"></div></div>
-  <div class="bars"><i aria-hidden="true" style="--c:var(--amber);--w:30px"></i><i aria-hidden="true" style="--c:var(--lav);--w:20px"></i><i class="grow" aria-hidden="true" style="--c:var(--pink)"></i><b aria-hidden="true">GLOWBOP</b><i aria-hidden="true" style="--c:var(--violet);--w:44px"></i><i aria-hidden="true" style="--c:var(--cyan);--w:24px"></i></div>
+  <div class="bars"><i aria-hidden="true" style="--c:var(--hd-red);--w:30px"></i><i aria-hidden="true" style="--c:var(--hd-orange);--w:20px"></i><i class="grow" aria-hidden="true" style="--c:var(--hd-tang)"></i><b aria-hidden="true">GLOWBOP</b><i aria-hidden="true" style="--c:var(--amber);--w:44px"></i></div>
   <div class="hdr" id="hdR"></div>
 </header>
 <div class="app" id="app">
@@ -1760,6 +1896,7 @@ body.fullv{overflow:hidden}
 body.bigon{overflow:hidden}
 /* C14: a hold on a live picture is ours (no phone callout) */
 .stagecard canvas.live{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+canvas.live.t3{touch-action:pan-y;cursor:grab}canvas.live.t3:active{cursor:grabbing}   /* Nov 27: a tree on its cone, drag sideways to spin */
 /* C20: the tree, live (treelooks.js lines 13-31 and 377-389, v2 type) */
 .tv3d{width:100%;height:auto;display:block;border-radius:12px;background:#020a05}
 .tview .tv-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
@@ -1793,7 +1930,6 @@ html.lbar .hd .elbow{width:calc(var(--hh) * 3);background:linear-gradient(90deg,
 }
 @media (min-width:700px) and (max-width:999px){
   .hd .elbow{width:calc(var(--hh) * 3);background:linear-gradient(90deg,var(--night) 0,var(--night) calc(var(--hh) * 1.4),var(--pink) calc(var(--hh) * 2.6))}
-  html[data-mode=dark]:not(.gb-studio) .hd .elbow{background:linear-gradient(90deg,var(--night) 0,var(--night) calc(var(--hh) * 1.4),var(--pinkd) calc(var(--hh) * 2.6))}
 }
 @media (min-width:700px) and (max-width:879px){
   .hd .band.ask{display:inline-flex}
@@ -1829,8 +1965,11 @@ html.gb-studio.lbar #hd > .bars .grow > .lbf{background:transparent;box-shadow:i
 .vbv em{position:absolute;top:6px;right:8px;font-style:normal;font-size:11px;font-weight:700;background:#000;color:#fff;padding:2px 6px;border-radius:6px;text-shadow:none}
 .vbauto{width:100%}
 .bripre{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.blends{display:flex;justify-content:space-between;padding:0 16px 10px;font-size:12px;color:var(--t2,currentColor);opacity:.8}   /* Nov 27: Light level's plain ends */
+.blchips{margin-top:10px}
+.blwrap.insheet .sect{margin-top:16px}
 .ltk{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.ltk .k44{flex:1 1 auto;min-width:0;padding:0 8px;font-size:14px;gap:4px}
+.ltk .k44{flex:1 1 auto;min-width:0;padding:0 6px;font-size:13px;gap:4px}
 .ltk .ic{width:16px;height:16px}
 .ronly,.mixren{display:flex;gap:8px;flex-wrap:wrap}
 .ronly .k44{flex:1 1 160px}
@@ -1893,7 +2032,7 @@ html.gb-studio.lbar #hd > .bars .grow > .lbf{background:transparent;box-shadow:i
     const b = document.querySelector('#hd > .bars b'); if (!b || b.querySelector('.hdcube')) return;
     const txt = b.textContent.trim() || 'GLOWBOP';
     b.classList.add('cube3'); b.innerHTML = '<span class="hdsz">' + GB.esc(txt) + '</span><span class="hdcube">' +
-      CUBE.map((c, i) => `<span class="hdf" data-i="${i}" style="--fb:${c.bg};--ff:${c.fg};--n:${i}">${GB.esc(txt)}</span>`).join('') + '</span>';
+      CUBE.map((c, i) => `<span class="hdf${i ? '' : ' cur'}" data-i="${i}" style="--fb:${c.bg};--ff:${c.fg};--n:${i}">${GB.esc(txt)}</span>`).join('') + '</span>';
     // 🎲 Oct 17 (Graham): a different move every time. 1, 2, 3 or 4 sides forward or backward (8 ways), plus a few tricks:
     //   tease (starts to go, snaps back, goes the other way), ratchet (tick tick tick), whirl (a spin and a half with a big bounce),
     //   knock (a little jiggle, then it turns).
@@ -1931,15 +2070,16 @@ html.gb-studio.lbar #hd > .bars .grow > .lbf{background:transparent;box-shadow:i
       if (kind === 'zip') plan.forEach((p, i) => { p.q = i % 2 ? -3 * d : d; p.ms = i % 2 ? 1300 : 800; p.at = 0; });
       if (kind === 'slot') plan.forEach((p, i) => { p.q = 5 * d; p.ms = 900 + i * 230; p.at = 0; p.ease = 'cubic-bezier(.3,.6,.3,1.08)'; });
       if (kind === 'dom') plan.forEach((p, i) => { p.q = 2 * d; p.ms = 1000; p.at = i * 140; p.ease = 'cubic-bezier(.5,-0.5,.2,1.6)'; });
-      const n = n0 + plan[0].q;
+      const n = n0 + plan[0].q, fFrom = ((n0 % 4) + 4) % 4, fTo = ((n % 4) + 4) % 4;   // every plan lands on the same side
       const lay = document.createElement('span'); lay.className = 'hdsplit';
       lay.innerHTML = plan.map((p, i) => `<span class="hdl" style="left:${cut[i]}px;width:${cut[i + 1] - cut[i]}px;--rx:${-90 * n0}deg">` +
-        CUBE.map((cc, k) => `<span class="hdlf" style="--fb:${cc.bg};--ff:${cc.fg};--n:${k}"><i style="left:${xs[i][0] - cut[i]}px">${GB.esc(txt[i])}</i></span>`).join('') + '</span>').join('');
+        CUBE.map((cc, k) => `<span class="hdlf${k === fFrom ? ' cur' : ''}" style="--fb:${cc.bg};--ff:${cc.fg};--n:${k}"><i style="left:${xs[i][0] - cut[i]}px">${GB.esc(txt[i])}</i></span>`).join('') + '</span>').join('');
       lay.style.font = cs.font; lay.style.letterSpacing = cs.letterSpacing;
       b.appendChild(lay); c.style.visibility = 'hidden';
       const cells = [...lay.children];
       requestAnimationFrame(() => requestAnimationFrame(() => cells.forEach((el, i) => { const p = plan[i];
-        setTimeout(() => { el.style.transition = 'transform ' + p.ms + 'ms ' + p.ease; el.style.setProperty('--rx', (-90 * (n0 + p.q)) + 'deg'); }, p.at); })));
+        setTimeout(() => { [...el.children].forEach((x, k) => x.classList.toggle('cur', k === fTo));   // the letter only on the side it lands on
+          el.style.transition = 'transform ' + p.ms + 'ms ' + p.ease; el.style.setProperty('--rx', (-90 * (n0 + p.q)) + 'deg'); }, p.at); })));
       const end = Math.max(...plan.map(p => p.at + p.ms)) + 120;
       c.style.transition = 'none'; GB.hdCube.show(n); void c.offsetWidth;
       setTimeout(() => { c.style.visibility = ''; lay.remove(); }, end);
@@ -1963,7 +2103,8 @@ html.gb-studio.lbar #hd > .bars .grow > .lbf{background:transparent;box-shadow:i
     clearTimeout(cubeT); cubeT = setTimeout(turn, 5000);
   }
   GB.hdCube = {
-    show(n) { const c = document.querySelector('#hd .hdcube'); if (!c) return; cubeN = n; c.style.setProperty('--rx', (-90 * n) + 'deg'); },
+    show(n) { const c = document.querySelector('#hd .hdcube'); if (!c) return; cubeN = n; c.style.setProperty('--rx', (-90 * n) + 'deg');
+      const fi = ((n % 4) + 4) % 4; c.querySelectorAll('.hdf').forEach(f => f.classList.toggle('cur', +f.dataset.i === fi)); },   // the word only on the side it lands on
     face(i, o) { const f = document.querySelector('#hd .hdf[data-i="' + (i % 4) + '"]'); if (!f || !o) return;
       if (o.reset) { const c = CUBE[i % 4]; f.textContent = 'GLOWBOP'; f.style.backgroundImage = ''; f.classList.remove('img'); f.style.setProperty('--fb', c.bg); f.style.setProperty('--ff', c.fg);
         f.onclick = null; f.style.cursor = ''; f.removeAttribute('title'); return; }
@@ -1977,23 +2118,35 @@ html.gb-studio.lbar #hd > .bars .grow > .lbf{background:transparent;box-shadow:i
   /* ---- from core.js lines 1120-1138: the sparkle logo (7 x 7 Curtain Burst, random LEDs glint white) ---- */
   function logoSVG() {                                          // 7x7 Curtain Burst, same as the app icon
     const host = $('gbLogo'); if (!host) return;
-    const P = '#ff3d9a', V = '#9b3dff', C = '#33d6ff', W = '#ffffff', D = '#221d33';
-    const M = [[D,D,C,C,C,D,D],[D,C,V,V,V,C,D],[C,V,P,P,P,V,C],[C,V,P,W,P,V,C],[C,V,P,P,P,V,C],[D,C,V,V,V,C,D],[D,D,C,C,C,D,D]];
-    let c = ''; M.forEach((row, r) => row.forEach((col, k) => { c += `<circle cx="${9 + k * 13}" cy="${9 + r * 13}" r="4.6" fill="${col}" data-c="${col}" data-l="${col === D ? 0 : 1}"/>`; }));
+    // Nov 27 (Graham): only the lit dots draw (no dark "off" bulbs); each ring's colour comes from CSS (--lgc / --lgv / --lgp / --lgw) so it suits its ground
+    const M = ['..ccc..', '.cvvvc.', 'cvpppvc', 'cvpwpvc', 'cvpppvc', '.cvvvc.', '..ccc..'];
+    let c = ''; M.forEach((row, r) => [...row].forEach((k0, k) => { if (k0 !== '.') c += `<circle cx="${9 + k * 13}" cy="${9 + r * 13}" r="4.6" data-k="${k0}" data-l="1"/>`; }));
     host.innerHTML = `<svg viewBox="0 0 96 96" aria-hidden="true"><defs><filter id="gbGlow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>${c}</svg>`;
     // glint by setting the SVG attributes directly (fill + a slightly bigger dot): reliable in Safari on iPhone / iPad
     const lit = [...host.querySelectorAll('circle[data-l="1"]')];
     // (Oct 17 fix) a glint always returns the dot to its own colour (data-c),
     //   so a glint that overlaps the prank can never leave a bulb dark
     const glint = el => { if (el._on) return; el._on = 1;
-      el.setAttribute('fill', '#ffffff'); el.setAttribute('r', '5.6');
-      setTimeout(() => { el.setAttribute('fill', el.dataset.c); el.setAttribute('r', '4.6'); el._on = 0; }, 300); };
+      el.classList.add('gl'); el.setAttribute('r', '5.6');
+      setTimeout(() => { el.classList.remove('gl'); el.setAttribute('r', '4.6'); el._on = 0; }, 300); };
     const tick = () => { if (!document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const n = 1 + (Math.random() < 0.6 ? 1 : 0);   // v2: still for reduced motion
       for (let k = 0; k < n; k++) glint(lit[(Math.random() * lit.length) | 0]); }
       setTimeout(tick, 250 + Math.random() * 450); };
     tick();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', logoSVG); else logoSVG();
+  /* ---- from rooms.js lines 15-33 (Oct 28, Graham: "the GlowBop icon in the top corner switches over to an animated GlowBop Vibes version"):
+     on Vibes the corner logo becomes the Show and Calm mark: the left half keeps the party rings (and their white glints), the right half
+     becomes a sunset that slowly flows down. Leaving Vibes puts every dot back. Colour changes only, no pulsing; still for reduced motion.
+     v2: the dots take the sunset through a CSS variable (--sun), so a glint still lights them white. Called from the v2 chrome render. ---- */
+  const SUN = ['#ffd21a', '#ffb31a', '#ff9a3d', '#ff7a3d', '#ff5c5c', '#f04a8c', '#c23dd6'];
+  let lgStep = 0, lgT = 0, lgOn = null;
+  GB.vibeLogo = on => { on = !!on; const host = $('gbLogo'); if (!host || on === lgOn) return;
+    const dots = [...host.querySelectorAll('circle')].map(d => [d, Math.round((+d.getAttribute('cy') - 9) / 13), Math.round((+d.getAttribute('cx') - 9) / 13)]); if (!dots.length) return;
+    lgOn = on; clearInterval(lgT); lgT = 0;
+    const paint = () => dots.forEach(([d, row, col]) => { if (on && col >= 4) { d.dataset.s = '1'; d.style.setProperty('--sun', SUN[(row + lgStep) % SUN.length]); } else { delete d.dataset.s; d.style.removeProperty('--sun'); } });
+    host.classList.toggle('vibe', on); host.setAttribute('aria-label', on ? 'GlowBop Vibes' : 'GlowBop'); paint();
+    if (on && !matchMedia('(prefers-reduced-motion: reduce)').matches) lgT = setInterval(() => { if (!document.hidden) { lgStep = (lgStep + SUN.length - 1) % SUN.length; paint(); } }, 900); };
 
   /* ---- from core.js lines 464-523 and 1058: light-trouble notice cards (dropped off Wi-Fi, "coming from the light, not GlowBop",
      back / full speed again, Got it = quiet 24 h). v2: icons are v2 line icons (no emoji); colours follow v2's light / dark tokens. ---- */
@@ -2196,9 +2349,10 @@ html.gb-studio.lbar #hd > .bars .grow > .lbf{background:transparent;box-shadow:i
       if (w && (w < (chip ? 100 : 130) || tw / w > 0.6)) { if (el.dataset.wm !== 'plain') { undo(el); el.dataset.wm = 'plain'; svg.classList.add('wm-off'); } return; }
       if (el.dataset.wm === 'plain') { delete el.dataset.wm; svg.classList.remove('wm-off'); }
       const col = getComputedStyle(el).getPropertyValue('--c').trim() || '#ff3d9a';
-      const lt = !solid && !chip && document.documentElement.dataset.mode === 'light';   // QA Nov 25: no grey on light keys
+      const day = document.documentElement.dataset.mode === 'light', calm = day && !document.documentElement.classList.contains('gb-studio') && (m => !!m && +(m[3] == null ? 1 : m[3]) > .5 && .299 * m[0] + .587 * m[1] + .114 * m[2] > 150)(getComputedStyle(el).backgroundColor.match(/[\d.]+/g));
+      const lt = (!solid && !chip && day) || calm;   // QA Nov 25: no grey on light keys. Day and calm (Nov 27): a filled or on key that is light now (all but the view's one solid key) keeps a faint tinted icon, no grey shade
       const ca = a => /^#[0-9a-f]{6}$/i.test(col) ? 'rgba(' + [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16)).join(',') + ',' + a + ')' : tint(el, a);
-      const fill = lt ? ca(.24) : solid ? (chip ? 'rgba(0,0,0,.22)' : 'rgba(255,255,255,.32)') : chip ? col.replace(/^#([0-9a-f]{6})$/i, (m, h) => 'rgba(' + [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)).join(',') + ',.45)') : tint(el, .16);   // v2: tint() was rgba(255,255,255,.16)
+      const fill = lt ? ca(day && !document.documentElement.classList.contains('gb-studio') ? .16 : .24) : solid ? (chip ? 'rgba(0,0,0,.22)' : 'rgba(255,255,255,.32)') : chip ? col.replace(/^#([0-9a-f]{6})$/i, (m, h) => 'rgba(' + [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)).join(',') + ',.45)') : tint(el, .16);   // v2: tint() was rgba(255,255,255,.16)
       const key = svg.innerHTML.length + '|' + fill + '|' + solid + '|' + on + '|' + lt;
       if (el.dataset.wm === key) return;
       if (el._wmBase == null) { const bi = el.classList.contains('gb-wm') ? 'none' : getComputedStyle(el).backgroundImage; el._wmBase = bi && bi !== 'none' ? ', ' + bi : ''; }   // v2: keep the key's own gradient
@@ -2306,6 +2460,9 @@ html.gb-studio.lbar #hd > .bars .grow > .lbf{background:transparent;box-shadow:i
     const KEY = 'gb_theme';
     const get = () => { try { return localStorage.getItem(KEY) === 'studio' ? 'studio' : 'glow'; } catch (e) { return 'glow'; } };
     const apply = t => document.documentElement.classList.toggle('gb-studio', t === 'studio');
+    // Nov 27 (Graham: the desktop window "didn't have any of the new graphics"): it still had the classic console's Studio look saved, which hides
+    //   the approved rainbow corner and GLOWBOP lockup. Back to Glow once per screen; Settings > This screen can still pick Studio again.
+    try { if (!localStorage.getItem('gb2_glow_reset_1127')) { localStorage.setItem('gb2_glow_reset_1127', '1'); if (localStorage.getItem(KEY) === 'studio') localStorage.setItem(KEY, 'glow'); } } catch (e) {}
     apply(get());
     const K = ':is(.k56, .k44, .k36, .chip, .pad, .ktile, .seg.strong button, .seg.mode button):not(#hd *):not(.tabbar *)';   // v2
     const ON = ':is(.on, .sel, .latched, .open, [aria-pressed="true"])';
@@ -2325,7 +2482,7 @@ html.gb-studio.lbar #hd > .bars .grow > .lbf{background:transparent;box-shadow:i
     html.gb-studio ${K}:not(${ON}):not(:active) :is(span, b, small, i, .nm, .em):not(.bdg) { color:inherit !important; text-shadow:none !important; }
     html.gb-studio ${K}:not(${ON}):not(:active) svg:not(.wm-hid) { color:inherit !important; }
     html.gb-studio .k56:disabled, html.gb-studio .k44:disabled { opacity:.4; }
-    /* ---- the top bar: lines, the GlowBop logo stays as it is */
+    /* ---- the top bar: all lines in Studio (Nov 27, Graham: "in the studio one should be all the outlines"), GLOWBOP box included; the logo stays */
     html.gb-studio #hd .elbow { background:var(--bg) !important; box-shadow:inset 0 0 0 2px var(--pink); }
     html.gb-studio #hd > .bars i { background:transparent !important; box-shadow:inset 0 0 0 2px var(--c); }
     html.gb-studio #hd > .bars b { background:var(--bg) !important; background-image:none !important; color:var(--pink) !important;
@@ -4501,6 +4658,7 @@ const P = {
   vol:'M4 9h4l5-4v14l-5-4H4z M16 9a4 4 0 0 1 0 6 M18.5 6.5a8 8 0 0 1 0 11',
   ask:'M4 5h16v11H9l-5 4Z M8 10.5h.01 M12 10.5h.01 M16 10.5h.01',
   ext:'M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6', pin:'M12 16v5 M8 4h8 M9 4v5l-3 4v3h12v-3l-3-4V4', flag:'M5 21V4 M5 4h12l-2.5 4L17 12H5',
+  send:'M4 12h15 M13 6l6 6l-6 6',   /* Nov 27: the Ask field's Send key had no icon (an empty black box) */
   up:'M6 15l6-6l6 6', down:'M6 9l6 6l6-6', swap:'M7 4L3 8l4 4 M3 8h14 M17 20l4-4l-4-4 M21 16H7', vibes:'M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z',
   plane:'M12 2.5c.9 0 1.4.9 1.4 1.9v5.1l7.1 4.1v2l-7.1-2.1v4l2 1.5v1.6L12 19.6l-3.4 1v-1.6l2-1.5v-4l-7.1 2.1v-2l7.1-4.1V4.4c0-1 .5-1.9 1.4-1.9Z',
   rocket:'M12 2c3 2.2 4.6 6 3.9 10.6L12 16l-3.9-3.4C7.4 8 9 4.2 12 2Z M12 8.5h.01 M8.3 12.5L5.5 15l.8 3.2l2.8-2.2 M15.7 12.5l2.8 2.5l-.8 3.2l-2.8-2.2 M10.5 18.5L12 22l1.5-3.5',
@@ -4542,15 +4700,14 @@ const PAGES = {}; NAV.forEach(([g, items]) => items.forEach(([id, name, icon, cl
 PAGES.more = {id: 'more', name: 'More'};
 PAGES.drive = {id: 'drive', name: 'What moves it'};
 const SEASON = [10, 11].includes(new Date().getMonth());   // November and December: Holiday gets its own tab
-const PCOL = {now: '#ff3d9a', looks: '#9b3dff', dj: '#33d6ff', holiday: '#3ce08a', text: '#ffb23d', games: '#6677ff', scenes: '#ff7a3d', sports: '#ff4d6d', live: '#33d6ff', mirror: '#6677ff',
-  prohome: '#9b3dff', shows: '#ff3d9a', loops: '#cc99ff', board: '#ffb23d', override: '#ff7a3d', art: '#6677ff', lights: '#33d6ff', house: '#3ce08a', stage: '#cc99ff',
-  settings: '#6677ff', debug: '#ff4d6d', more: '#ffb23d', setup: '#3ce08a'};
+// Nov 27 evening (Graham: "back to our colors"): every page a close shade of its group's classic colour (Play pink, Make amber, Pro green,
+//   Setup cyan, Help violet), the classic colour at the top of each band, a little deeper at the bottom; the phone tab bar one rainbow left to right (TCOL)
+const PCOL = {now: '#ff3d9a', looks: '#f63393', dj: '#ee278c', mirror: '#e51985', holiday: '#ffb23d', text: '#faad37', games: '#f5a931', scenes: '#f1a52a', sports: '#eca022', live: '#e79c1a', prohome: '#3ce08a', shows: '#35db86', loops: '#2dd781', board: '#24d27d', override: '#18cd79', art: '#06c974', lights: '#33d6ff', house: '#2bd1fa', stage: '#21cdf6', settings: '#14c8f1', debug: '#14c3eb', setup: '#00bfe6', help: '#9b3dff', features: '#912ef3', classic: '#871ae6', more: '#9b3dff'};
+const TCOL = {now: '#ff3d9a', looks: '#ffb23d', dj: '#3ce08a', holiday: '#33d6ff', more: '#9b3dff'};
 /* the side list and tab bar keys (Graham, Nov 25): [words and icon, deeper shade on the left, the colour on the right] for each page colour,
    every pair measured at 4.6:1 or better against the words (WCAG AA) */
-const NAVG = {'#ff3d9a': ['#fff', '#781d48', '#d1327e'], '#9b3dff': ['#fff', '#6528a6', '#9b3dff'], '#33d6ff': ['#170f26', '#218ba6', '#33d6ff'],
-  '#3ce08a': ['#170f26', '#27925a', '#3ce08a'], '#ffb23d': ['#170f26', '#a87528', '#ffb23d'], '#6677ff': ['#fff', '#363f87', '#5a69e0'],
-  '#ff7a3d': ['#170f26', '#c96030', '#ff7a3d'], '#ff4d6d': ['#fff', '#752332', '#cf3e58'], '#cc99ff': ['#170f26', '#9570ba', '#cc99ff']};
-const pcol = id => { const c = PCOL[id] || '#ff3d9a', g = NAVG[c] || NAVG['#ff3d9a']; return `--c:${c};--ct:${['#33d6ff', '#3ce08a', '#ffb23d', '#cc99ff'].includes(c) ? '#0b0a12' : '#fff'};--ni:${g[0]};--g1:${g[1]};--g2:${g[2]}`; };
+const NAVG = {'#00bfe6': ['#170f26', '#008ba8', '#00bfe6'], '#06c974': ['#170f26', '#049355', '#06c974'], '#14c3eb': ['#170f26', '#0e8aa7', '#14c3eb'], '#14c8f1': ['#170f26', '#0e8ca9', '#14c8f1'], '#18cd79': ['#170f26', '#119256', '#18cd79'], '#21cdf6': ['#170f26', '#168ba7', '#21cdf6'], '#24d27d': ['#170f26', '#199156', '#24d27d'], '#2bd1fa': ['#170f26', '#1c8aa5', '#2bd1fa'], '#2dd781': ['#170f26', '#1f9258', '#2dd781'], '#33d6ff': ['#170f26', '#218ba6', '#33d6ff'], '#35db86': ['#170f26', '#239158', '#35db86'], '#3ce08a': ['#170f26', '#27925a', '#3ce08a'], '#871ae6': ['#fff', '#3f0c6c', '#871ae6'], '#912ef3': ['#fff', '#441672', '#912ef3'], '#9b3dff': ['#fff', '#491d78', '#9b3dff'], '#e51985': ['#fff', '#6c0c3f', '#de1881'], '#e79c1a': ['#170f26', '#ad7514', '#e79c1a'], '#eca022': ['#170f26', '#ac7519', '#eca022'], '#ee278c': ['#170f26', '#ec278b', '#ee278c'], '#f1a52a': ['#170f26', '#ab751e', '#f1a52a'], '#f5a931': ['#170f26', '#a97522', '#f5a931'], '#f63393': ['#170f26', '#ea308c', '#f63393'], '#faad37': ['#170f26', '#aa7625', '#faad37'], '#ff3d9a': ['#170f26', '#e6378b', '#ff3d9a'], '#ffb23d': ['#170f26', '#a87528', '#ffb23d']};
+const pcol = (id, tab) => { const c = (tab && TCOL[id]) || PCOL[id] || '#ff3d9a', g = NAVG[c] || NAVG['#ff3d9a']; return `--c:${c};--ct:${g[0] === '#fff' ? '#fff' : '#0b0a12'};--ni:${g[0]};--g1:${g[1]};--g2:${g[2]}`; };
 const TABS = [['now','Vibes','vibes'],['looks','Looks','looks'],['dj','DJ','dj']].concat(SEASON ? [['holiday','Holiday','tree']] : []).concat([['more','More','more']]);
 
 /* ---------- state ---------- */
@@ -4558,7 +4715,7 @@ const ACCENTS = {glow:'#ff3d9a', blue:'#0a84ff', pink:'#ff2d78', mint:'#00b3a4',
 const S = {
   screen: (h => PAGES[h] ? h : h === 'music' ? 'now' : PAGES[store.get('gb2_screen', 'now')] ? store.get('gb2_screen', 'now') : 'now')(location.hash.slice(1)),
   sel: store.get('gb2_sel', '*'), tab: store.get('gb2_tab', 'feel'), strip: store.get('gb2_strip', 'recent'),
-  cat: store.get('gb2_cat', null), q: '', show: 60,
+  cat: store.get('gb2_cat', null), q: '', show: 120,
   data: null, status: null, err: '', busyUntil: 0, quietSince: 0,
   recent: store.get('gb2_recent', []), keys: store.get('gb2_keys', {}), held: store.get('gb2_held', {}), learn: false,
   accent: Q.get('accent') || (a => a === 'blue' ? 'glow' : a)(store.get('gb2_accent', 'glow')), funPct: 100, funBusy: 0,
@@ -4744,36 +4901,153 @@ function picBG(shape, b) {
   return grad(b.scene);
 }
 const grad = sid => { const c = cols(sceneOf(sid)); return `linear-gradient(135deg, ${c.map((x, i) => `${x} ${Math.round(i / Math.max(1, c.length - 1) * 100)}%`).join(', ')})`; };
-async function askPics() { const w = WANT.splice(0, 40); if (!w.length) return;
+async function askPics() { const w = WANT.splice(0, 2000); if (!w.length) return; if (WANT.length) picAsk();   // the engine takes up to 2000 per call
   try { await fetch('/api/light/pics', Object.assign({body: JSON.stringify({want: w})}, J)); } catch (e) {}
-  clearTimeout(loadPics.t); loadPics.t = setTimeout(loadPics, 2500); }
-let picsKey = '';
+  clearTimeout(loadPics.t); loadPics.t = setTimeout(loadPics, 1200); }
+/* Look cards (Nov 27): each .art keeps its gradient as the placeholder and holds a lazy <img> of the engine's picture, faded in once it
+   has loaded. A picture the engine has not drawn yet is asked for only when its card comes near the screen (IntersectionObserver), all
+   of them in one call every ~300 ms, and when it is drawn it drops into its own card (picFill) without redrawing the page. */
+const PIC = {io: null, t: 0, ok: new Set()};   // ok: picture urls already shown once, so a redraw shows them at once (no fade)
+const picUrl = (shape, key) => `ui/pics/${shape}/${encodeURIComponent(key)}.webp`;
+const picImg = u => `<img src="${esc(u)}" alt="" width="160" height="120" loading="lazy" decoding="async" draggable="false"${PIC.ok.has(u) ? ' class="on"' : ''}>`;
+function picArt(shape, b, eager) {
+  if (b.sw && b.scene === 'fx') return afPicArt(shape, b);   // All effects, fx pictures (Nov 27): the engine draws any effect
+  if (b.sw) return afArt(b);   // All effects (Nov 27): a show effect's swatch
+  if (b.grad === 'fire' && b.key) {   // Nov 27 (Graham: "fireplaces still don't have what the screen would look like"): the real fireplace's picture
+    const key = kk('fire', b.key), ph = `<span class="art" style="background-image:${esc(fireGrad(b.key))}"`;
+    if (READY[shape] && READY[shape].has(key)) return `${ph}>${picImg(picUrl(shape, key))}</span>`;
+    return `${ph} data-pk="${esc(shape + '|' + key)}"${eager ? ' data-eager="1"' : ''}></span>`;
+  }
+  if (b.grad) return `<span class="art" style="background-image:${esc(b.grad === 'fire' ? fireGrad(b.key) : GRADS[b.grad])}"></span>`;
+  const key = kk(b.scene, b.vibe, b.motion, b.dir), ph = `<span class="art" style="background-image:${esc(grad(b.scene))}"`;
+  if (READY[shape] && READY[shape].has(key)) return `${ph}>${picImg(picUrl(shape, key))}</span>`;
+  if (b.made) return `${ph}>${picImg('ui/made/' + b.vibe + '.png')}</span>`;
+  return b.scene ? `${ph} data-pk="${esc(shape + '|' + key)}"${eager ? ' data-eager="1"' : ''}></span>` : `${ph}></span>`;
+}
+const picAsk = () => { if (!PIC.t) PIC.t = setTimeout(() => { PIC.t = 0; askPics(); }, 300); };
+const picSplit = pk => { const i = pk.indexOf('|'); return [pk.slice(0, i), pk.slice(i + 1)]; };
+function picWant(a) {
+  const pk = a.dataset.pk; if (!pk || !picsLoaded) return;   // before the first ready list, picFill looks again
+  const [shape, key] = picSplit(pk);
+  if (READY[shape] && READY[shape].has(key)) return picFill();
+  if (ASKED.has(pk)) return; ASKED.add(pk); WANT.push([shape, key]); picAsk();
+}
+function picWatch() {   // after each page draw: watch the cards still waiting for a picture
+  const arts = document.querySelectorAll('#view .art[data-pk]');
+  if (PIC.io) PIC.io.disconnect();
+  if (!('IntersectionObserver' in window)) { arts.forEach(picWant); return; }
+  if (!PIC.io) PIC.io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { PIC.io.unobserve(e.target); picWant(e.target); } }), {rootMargin: '600px 300px'});
+  arts.forEach(a => a.dataset.eager ? picWant(a) : PIC.io.observe(a));
+}
+function picFill() {   // pictures the engine has drawn since the page was drawn go straight into their cards
+  document.querySelectorAll('#view .art[data-pk]').forEach(a => { const [shape, key] = picSplit(a.dataset.pk);
+    if (READY[shape] && READY[shape].has(key)) { delete a.dataset.pk; if (PIC.io) PIC.io.unobserve(a); a.insertAdjacentHTML('beforeend', picImg(picUrl(shape, key))); }
+    else if (a.dataset.eager) picWant(a);
+    else if (PIC.io) { PIC.io.unobserve(a); PIC.io.observe(a); } });
+}
+document.addEventListener('load', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.parentNode && t.parentNode.classList && t.parentNode.classList.contains('art')) { PIC.ok.add(t.getAttribute('src')); t.classList.add('on'); } }, true);
+document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.parentNode && t.parentNode.classList && t.parentNode.classList.contains('art')) t.remove(); }, true);   // the gradient stays
+let picsKey = '', picsLoaded = false;
 async function loadPics() {
   clearTimeout(loadPics.t);
   try { const j = await (await fetch('/api/light/pics', {cache: 'no-store'})).json(); READY = {};
-    Object.entries(j.ready || {}).forEach(([s, l]) => READY[s] = new Set(l));
-    const k = JSON.stringify(j.ready) + j.busy; if (k !== picsKey) { picsKey = k; if (!busyUI()) render(); }
-    loadPics.t = setTimeout(loadPics, j.busy || j.queued ? 2500 : 30000); } catch (e) { loadPics.t = setTimeout(loadPics, 30000); }
+    Object.entries(j.ready || {}).forEach(([s, l]) => READY[s] = new Set(l)); picsLoaded = true;
+    const k = JSON.stringify(j.ready) + j.busy; if (k !== picsKey) { picsKey = k; picFill(); }
+    loadPics.t = setTimeout(loadPics, j.busy || j.queued ? 2500 : 30000); } catch (e) { if (!picsLoaded) { picsLoaded = true; picFill(); } loadPics.t = setTimeout(loadPics, 30000); }
 }
 
 /* ---------- live picture (/api/light/frames, about 6 a second) ---------- */
+/* Nov 27 (Graham: "I don't see the pure colors on the software that are on the wall. They're very muted."): the engine sends the RAW picture,
+   the lights get it after lights.py's curve (gamma 2.2, then contrast 1.6), so on a screen an LED looks like raw ** 1.6. Every live view now draws
+   through ledFix: per frame led = raw ** 1.6, then one gain so the brightest 1 % reach 95 % (at most 4x). Black stays black. Strings that come
+   from the lights' own last pixels (/api/frames strips) are already curved, they only get the gain. Recipe: the knobs session, tested on live frames. */
+const LED_HX = Array.from({length: 256}, (_, v) => v.toString(16).padStart(2, '0'));
+const LED_LUT = new Float32Array(256), LED_ID = new Float32Array(256).map((_, v) => v / 255);
+let LED_C = 0; const ledPower = pw => { const c = (+pw > 0 ? +pw : 3.52) / 2.2; if (c === LED_C) return; LED_C = c; for (let v = 0; v < 256; v++) LED_LUT[v] = Math.pow(v / 255, c); };   // preview = raw ** (power / 2.2)
+ledPower(3.52);
+function ledHex(h, curve) {
+  if (typeof h !== 'string' || h.length < 6) return h; const n = h.length / 6 | 0, L = curve ? LED_LUT : LED_ID, a = new Float32Array(n * 3), mx = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let m = 0; for (let k = 0; k < 3; k++) { const v = L[parseInt(h.substr(i * 6 + k * 2, 2), 16) || 0]; a[i * 3 + k] = v; if (v > m) m = v; } mx[i] = m; }
+  const srt = mx.slice().sort(), p = srt[Math.min(n - 1, Math.floor(n * .99))], gn = p > 0.004 ? Math.min(4, .95 / p) : 1; let o = '';
+  for (let i = 0; i < n * 3; i++) o += LED_HX[Math.min(255, Math.round(a[i] * gn * 255))];
+  return o;
+}
+function ledHexOvr(h, sc) {   // Override (Nov 27): lit = its own colour, full, times the level; dark (max channel under 8) stays off
+  if (typeof h !== 'string' || h.length < 6) return h; const n = h.length / 6 | 0; let o = '';
+  for (let i = 0; i < n; i++) { const r = parseInt(h.substr(i * 6, 2), 16) || 0, g = parseInt(h.substr(i * 6 + 2, 2), 16) || 0, b = parseInt(h.substr(i * 6 + 4, 2), 16) || 0, m = Math.max(r, g, b);
+    o += m < 8 ? '000000' : LED_HX[Math.round(r / m * sc)] + LED_HX[Math.round(g / m * sc)] + LED_HX[Math.round(b / m * sc)]; }
+  return o;
+}
+function ledFix(fr) {   // a /api/light/frames dict {room: {w, h, rgb}} or a /api/frames groups list [{rgb, strips: [{rgb}]}]
+  try { (Array.isArray(fr) ? fr : Object.values(fr || {})).forEach(f => { if (!f || f.led) return; f.led = 1;
+    if (BL.ovr) { if (f.rgb) f.rgb = ledHexOvr(f.rgb, 255 * Math.pow(Math.max(0, Math.min(100, BL.level)) / 100, 1 / 2.2)); return; }   // strips are already what the LEDs show
+    if (f.rgb) f.rgb = ledHex(f.rgb, true); (f.strips || []).forEach(t => { if (t && t.rgb) t.rgb = ledHex(t.rgb, false); }); }); } catch (e) {}
+  return fr;
+}
+/* Nov 27 (Graham: "you just want them to be bright all the time or less all the time ... with the presets too, like where we're already at, and
+   some of the other presets we have already kind of looked at in the past"): Light level, next to Brightness. GET /api/brightlook {level 0-100,
+   power, preset, presets: [{key, name, level, power, note}]}, POST {level} or {preset}; saved by the engine (brightlook.py, knobs session).
+   Hidden until the engine has the route. Its power also drives ledFix above, so the live pictures match the lights at every level. */
+const BL = {ok: false, level: 0, preset: null, presets: [], sig: '', hasOvr: false, ovr: false};
+const blFmt = v => Math.round(v) + '%';   // Nov 27 (Graham: "they should be just numbers that people understand"): numbers, never preset names
+async function blLoad() {
+  try { const r = await fetch('/api/brightlook', {cache: 'no-store'}); if (!r.ok) { BL.ok = false; ledPower(3.52); return; }
+    const j = await r.json(); BL.ok = true; BL.level = +j.level || 0; BL.preset = j.preset || null; BL.presets = Array.isArray(j.presets) ? j.presets : []; BL.hasOvr = 'override' in j; BL.ovr = !!j.override; ledPower(j.power); } catch (e) { return; }
+  const sig = [BL.ok, BL.level, BL.preset, BL.presets.length, BL.hasOvr, BL.ovr].join('|'), a = document.activeElement;
+  if (sig !== BL.sig) { const first = !BL.sig; BL.sig = sig; if (!(a && a.id === 'sl-blevel')) { if (!first || BL.ok) { renderedScreen = ''; render(); renderOver(); } } }
+}
+async function blSet(b) {
+  try { const r = await fetch('/api/brightlook', Object.assign({body: JSON.stringify(b)}, J)); const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) { toast('Problem: ' + (j.error || r.status)); sfxK('err'); return; }
+    if (b.preset) { const p = BL.presets.find(x => x.key === b.preset); toast('Light level ' + (p ? Math.round(+p.level) + '%' : '')); } } catch (e) { toast('Not connected to GlowBop'); sfxK('err'); return; }
+  blLoad();
+}
+/* Nov 27 (Graham: "people are going to get super confused... on the override, it gets immediately too bright... it's very difficult to control
+   it... the other ones say 22, 66, 100% and you're confused... It needs to be kind of labeled... People are going to think that brightness one up
+   there is the brightness for the lights"): three labelled sections, one way of working at a time.
+   - Brightness: the dimmer (its own section, above).
+   - Light level: Dramatic to Always bright, with the number presets. Hidden while Steady light is on (it does nothing then).
+   - Steady light (the engine's override): a switch, then its own "Steady brightness" slider. That slider is what your eye sees: the lights get
+     (slider / 100) ** 2.2 power, so the low end is easy to set (a straight power slider put almost all the change in the first few %).
+     Turning it on starts at a calm 25 %. */
+const BL_ST0 = 25, blStP = () => Math.max(1, Math.round(100 * Math.pow(Math.max(0, BL.level) / 100, 1 / 2.2))), blStLv = p => Math.round(10000 * Math.pow(p / 100, 2.2)) / 100;
+function blHTML(sheet) {
+  if (!BL.ok) return ''; const v = Math.round(BL.level * 10) / 10;
+  const keys = BL.presets.map(p => { const on = BL.preset === p.key; return `<button class="k36 chip ${on ? 'on' : ''}" data-blp="${esc(p.key)}" aria-pressed="${on}" aria-label="Light level ${Math.round(+p.level)}%">${Math.round(+p.level)}%</button>`; }).join('');
+  const lvl = BL.ovr ? '' : `<div class="sect"><div class="sect-h">Light level</div><div class="group">${slider('sl-blevel', 'Darks to brights', 'bulb', v, 0, 100, blFmt, .1)}<div class="blends" aria-hidden="true"><span>Dramatic</span><span>Always bright</span></div></div><div class="chips blchips">${keys}</div></div>`;
+  const st = !BL.hasOvr ? '' : `<div class="sect"><div class="sect-h">Steady light</div><div class="group"><div class="row"><span class="grow">Steady light<small>One brightness, no drops or fades</small></span><input type="checkbox" class="sw" role="switch" data-blovr="1" ${BL.ovr ? 'checked' : ''} aria-label="Steady light: one brightness, no drops or fades"></div>${BL.ovr ? slider('sl-bsteady', 'Steady brightness', 'sun', blStP(), 1, 100, x => x + '%') : ''}</div></div>`;
+  return `<div class="blwrap${sheet ? ' insheet' : ''}">${lvl}${st}</div>`;
+}
+document.addEventListener('change', e => { const t = e.target; if (!t || !t.dataset || !t.dataset.blovr) return;
+  BL.ovr = t.checked; if (t.checked) { BL.level = blStLv(BL_ST0); BL.preset = null; blSet({override: true, level: BL.level}); } else blSet({override: false});
+  toast(t.checked ? 'Steady light on: ' + BL_ST0 + '%, no drops' : 'Steady light off'); renderedScreen = ''; render(); renderOver(); });
+setTimeout(blLoad, 700); setInterval(() => { if (document.visibilityState === 'visible') blLoad(); }, 30000);
 let fBusy = false, OFFDOT = '#1b2a4a';   // washed-out dots draw as a dull dot tinted by the accent (no grey)
+/* Day (Nov 27, Graham: "i want the light wall to be on a light background"): in Day the live pictures sit on white, an unlit bulb is a soft
+   dot tinted 10 % by the page's colour so the grid still reads, a very pale lit bulb gets a hairline ring. Night and the Big screen stay dark. */
+const picDay = el => document.documentElement.dataset.mode === 'light' && !(el && el.closest && el.closest('.bigs-pics'));
+const picOff = () => { const c = PCOL[S.screen] || '#ff3d9a'; if (picOff.k !== c) { picOff.k = c; picOff.a = c.match(/\w\w/g).map(x => Math.round(255 - (255 - parseInt(x, 16)) * .1)); picOff.v = `rgb(${picOff.a.join(',')})`; } return picOff.v; };
+const picLit = (r, gg, b) => { picOff(); const o = picOff.a, mx = Math.max(r, gg, b, 1), k = Math.max(.82, Math.pow(mx / 255, .35)); return [r, gg, b].map((v, i) => Math.round(o[i] + (v * 255 / mx - o[i]) * k)); };   // a lit bulb on white: its real colour, bold (Graham: "Make lights bolder"); only very dim bulbs fade a little
+const picRing = (g, r, gg, b) => { if (.2126 * r + .7152 * gg + .0722 * b > 185) { g.lineWidth = 1; g.strokeStyle = 'rgba(22,19,31,.28)'; g.stroke(); } };
 /* C12 (Nov 25 leftovers): the live lights in the top rail (livedock.js, below in the group C part); it shares this one request */
-const LD = {on: !(window.GB && GB.store) || GB.store.get('gb_livebar', '1') !== '0', FR: {}, bar: null, box: null, sig: ''};
+/* Nov 27 (Graham: "because we have the light walls... on every screen now, we don't need them in that top rail... just leave it as top rail"): the rail's
+   live tiles are off by default and switched off once on every screen; Settings > This screen can still turn them on. */
+(function () { try { if (window.GB && GB.store && !GB.store.get('gb2_livebar_off_1127', 0)) { GB.store.set('gb2_livebar_off_1127', 1); GB.store.set('gb_livebar', '0'); } } catch (e) {} })();
+const LD = {on: !!(window.GB && GB.store) && GB.store.get('gb_livebar', '0') === '1', FR: {}, bar: null, box: null, sig: ''};
 const LD_MQ = matchMedia('(min-width: 1000px)'), ldWide = () => LD_MQ.matches;   // C12: the rail's live tiles, from 1000 px
 async function frames() {
   const cv = [...document.querySelectorAll('canvas.live')], dock = !!(LD.on && LD.bar && ldWide());
   if (fBusy || (!cv.length && !dock) || document.visibilityState !== 'visible') return; fBusy = true;
-  try { const fr = await (await fetch('/api/light/frames', {cache: 'no-store'})).json(); LD.FR = fr || {}; if (dock || document.documentElement.classList.contains('lbar')) ldDraw(); tvPaint();   // C20: the tree's side / above views
-    cv.forEach(c => { const f = fr[c.dataset.room]; if (!f) return;
+  try { const fr = ledFix(await (await fetch('/api/light/frames', {cache: 'no-store'})).json()); LD.FR = fr || {}; if (dock || document.documentElement.classList.contains('lbar')) ldDraw(); tvPaint();   // C20: the tree's side / above views
+    cv.forEach(c => { const f = fr[c.dataset.room]; if (!f) return; if (t3Room(c.dataset.room)) { t3Use(c, c.dataset.room, false); return; }   // Nov 27: a tree is drawn as a tree
       const W = c.clientWidth || 300, H = c.clientHeight || 150, dpr = Math.min(2, devicePixelRatio || 1);
       if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
-      const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#050407'; g.fillRect(0, 0, W, H);
-      const cell = Math.min(W / f.w, H / f.h), ox = (W - cell * f.w) / 2, oy = (H - cell * f.h) / 2, rad = cell * .36;
+      const g = c.getContext('2d'), day = picDay(c), od = day ? picOff() : OFFDOT; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = day ? '#fff' : '#050407'; g.fillRect(0, 0, W, H);
+      const cell = Math.min(W / f.w, H / f.h), ox = (W - cell * f.w) / 2, oy = (H - cell * f.h) / 2, rad = cell * (day ? .42 : .36);
       for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) { const i = (y * f.w + x) * 6;
         const r = parseInt(f.rgb.substr(i, 2), 16), gg = parseInt(f.rgb.substr(i + 2, 2), 16), b = parseInt(f.rgb.substr(i + 4, 2), 16);
         if (r + gg + b < 12) continue; const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
-        g.fillStyle = mx - mn < mx * .35 && mx < 210 ? OFFDOT : `rgb(${r},${gg},${b})`; g.beginPath(); g.arc(ox + (x + .5) * cell, oy + (y + .5) * cell, rad, 0, 6.283); g.fill(); } }); }
+        const wo = mx - mn < mx * .35 && mx < 210; g.fillStyle = wo ? od : day ? `rgb(${picLit(r, gg, b)})` : `rgb(${r},${gg},${b})`; g.beginPath(); g.arc(ox + (x + .5) * cell, oy + (y + .5) * cell, rad, 0, 6.283); g.fill(); if (day && !wo) picRing(g, r, gg, b); } }); if (T3.cvs.size) { t3Load(); t3Kick(); } }
   catch (e) { if (Object.keys(LD.FR).length) { LD.FR = {}; ldDraw(); } } fBusy = false;   // C12: no picture, the rail is its own pink again
 }
 
@@ -4804,7 +5078,25 @@ function slider(id, label, icon, v, min, max, fmt, step) {
 const holdAttr = () => isHeld() ? ' aria-disabled="true" title="Hold is on"' : '';
 
 /* ---------- Ask GlowBop, always there (Graham: "I want people to feel like they have freedom"); answers open in the chat panel ---------- */
-const askForm = id => `<form class="askf" id="${id}" role="search" aria-label="Ask GlowBop">${ic('ask')}<label class="vh" for="${id}In">Ask GlowBop</label><input id="${id}In" type="text" placeholder="Ask GlowBop or tell it what to play" enterkeyhint="send" autocomplete="off" value="${esc(S.askText)}"><button class="mic ${S.listening ? 'on' : ''}" type="button" data-act="mic" aria-pressed="${!!S.listening}" aria-label="${S.listening ? 'Stop listening' : 'Talk to GlowBop'}">${ic('mic')}</button><button class="go" type="submit" aria-label="Send">${ic('send')}</button></form>`;
+/* Nov 27 (Graham: "put more instructions in it, like GlowBop is connected to your Claude or ChatGPT or Grok... so we can have that bar be bigger"):
+   the hint names the AI from GET /api/ai/settings (read only) and gives example asks. */
+const AI_NAME = {claude: 'Claude', openai: 'ChatGPT', grok: 'Grok', local: 'your local AI'};
+let askAI = null;
+function askPh() {
+  const a = askAI, ex = '"make it a sunset", "build a party show", "fix the tree"';
+  if (a && a.name) return 'Ask GlowBop (' + a.name + '): ' + ex;
+  if (a) return 'Ask GlowBop or tell it what to play. Connect Claude, ChatGPT or Grok in Settings for full chat';
+  return 'Ask GlowBop or tell it what to play: ' + ex;
+}
+async function askAILoad() {
+  try {
+    const d = await (await fetch('/api/ai/settings', {cache: 'no-store'})).json(), k = (d.keys || {})[d.provider] || {};
+    askAI = {name: (d.demo || k.has_key || k.none_needed) ? (AI_NAME[d.provider] || d.provider || '') : ''};
+  } catch (e) { askAI = null; if ((askAILoad.n = (askAILoad.n || 0) + 1) <= 6) setTimeout(askAILoad, 5000); }   // Nov 27: an engine restart can miss it, so try again soon
+  document.querySelectorAll('form.askf input[type=text]').forEach(i => { i.placeholder = askPh(); });
+}
+setTimeout(askAILoad, 600); setInterval(askAILoad, 300000);
+const askForm = id => `<form class="askf" id="${id}" role="search" aria-label="Ask GlowBop">${ic('ask')}<label class="vh" for="${id}In">Ask GlowBop</label><input id="${id}In" type="text" placeholder="${esc(askPh())}" enterkeyhint="send" autocomplete="off" value="${esc(S.askText)}"><button class="mic ${S.listening ? 'on' : ''}" type="button" data-act="mic" aria-pressed="${!!S.listening}" aria-label="${S.listening ? 'Stop listening' : 'Talk to GlowBop'}">${ic('mic')}</button><button class="go" type="submit" aria-label="Send">${ic('send')}</button></form>`;
 function lightTrouble() {
   const s = S.status || {}, out = [];
   (s.lights_down || []).forEach(x => out.push({name: typeof x === 'string' ? x : (x && (x.name || x.id)) || 'A light', how: 'down', id: x && x.id}));   // v2: the id, for Reconnect
@@ -4813,7 +5105,7 @@ function lightTrouble() {
 }
 const HINTHOW = {};   // what each hidden light's trouble was when it was hidden: a new state shows the hint again
 S.hintHide = store.get('gb2_hint_hide', {});
-S.myHold = store.get('gb2_myhold', ''); S.quick = store.get('gb2_quick', []); S.fxQ = ''; S.fxShow = 40; S.trans = store.get('gb2_trans', '');   // stuck states + keep-everything group C
+S.myHold = store.get('gb2_myhold', ''); S.quick = store.get('gb2_quick', []); S.fxQ = ''; S.fxShow = 40; S.afg = ''; S.afPin = ''; S.trans = store.get('gb2_trans', '');   // stuck states + keep-everything group C
 function hintHidden(t) { const u = +S.hintHide[t.name] || 0; if (!u) return false;
   if (Date.now() > u || (HINTHOW[t.name] && HINTHOW[t.name] !== t.how)) { delete S.hintHide[t.name]; delete HINTHOW[t.name]; store.set('gb2_hint_hide', S.hintHide); return false; } return true; }
 function hintHide(name) { if (!name) return; const t = lightTrouble().find(x => x.name === name); S.hintHide[name] = Date.now() + 30 * 60e3; HINTHOW[name] = t ? t.how : ''; store.set('gb2_hint_hide', S.hintHide); paintAsk(); }
@@ -4919,6 +5211,7 @@ function renderChrome() {
   if (S.listening) micOff(false);   // same page: leave the field alone while someone types
   chromeScreen = S.screen; setTimeout(() => { if (refocus) { const f = document.getElementById(refocus); if (f) { f.focus({preventScroll: true}); try { f.setSelectionRange(f.value.length, f.value.length); } catch (e) {} } } }, 0);
   const cur = S.screen, side = cur === 'drive' ? 'now' : cur;
+  if (window.GB && GB.vibeLogo) GB.vibeLogo(side === 'now');   // the Vibes logo (rooms.js): on Vibes and What moves it
   const suLeft = !S.suHide && S.data ? setupLeft() : 0;
   $('#side').innerHTML = `<div class="list">${NAV.map(([g, items]) => `<div class="gh">${g}</div>${items.map(([id, name, i, , pro]) => `<button class="si ${side === id ? 'on' : ''}" style="${pcol(id)}" data-go="${id}" ${side === id ? 'aria-current="page"' : ''}><span class="sq">${ic(i)}</span><span>${name}</span>${pro ? '<span class="pro">Pro</span>' : ''}</button>`).join('')}`).join('')}
     ${suLeft ? `<button class="si" style="${pcol('setup')}" data-act="su-open"><span class="sq">${ic('check')}</span><span>Get set up</span><span class="badge">${suLeft}</span><span class="vh"> steps left</span></button>` : ''}
@@ -4928,11 +5221,11 @@ function renderChrome() {
     : cur === 'more' || !PAGES[cur] || !PAGES[cur].classic || window.innerWidth >= 700 ? '' : `<button class="k44 plain back" data-go="more">${ic('back')}<span>More</span></button>`;
   $('#top').innerHTML = `${back}<h1>${esc((PAGES[cur] || {}).name || 'Now')}</h1><div class="tr">${stTopHTML()}${dbgChipHTML()}${geHelpKey()}</div>${stLine2HTML()}`;   // group E4: the HELP key (guide.js lines 227-233)
   const lit = anyOn();   // the rail's right end: sound bars, Ask (a band on phones, the #askT field from 700 px), all-lights Power with its state
-  $('#hdR').innerHTML = `${meterHTML()}<button class="band ask" data-act="askopen" aria-label="Ask GlowBop" aria-expanded="${document.body.classList.contains('askopen')}">${ic('ask')}</button>${askForm('askT')}
+  $('#hdR').innerHTML = `${meterHTML()}<button class="band ask" data-act="askopen" aria-label="Ask GlowBop" aria-expanded="${document.body.classList.contains('askopen')}">${ic('ask')}</button>${askForm('askT')}<i class="hdgap" aria-hidden="true"></i>
     ${bigBand()}${sfxBand()}${dnBand()}<button class="band pw ${lit ? '' : 'off'}" data-act="power" aria-label="${lit ? 'Lights on. Turn all lights off' : 'Lights off. Turn all lights on'}" aria-pressed="${lit}">${ic('power')}<span aria-hidden="true">${lit ? 'Lights on' : 'Lights off'}</span></button>`;
   if (window.GB && GB.hlBadge) GB.hlBadge();   // group D: the Wi-Fi score band (health.js)
   const tcur = TABS.some(t => t[0] === side) ? side : 'more';
-  $('#tabbar').innerHTML = TABS.map(([id, name, i]) => `<button class="${tcur === id ? 'on' : ''}" style="${pcol(id)}" data-go="${id}" ${tcur === id ? 'aria-current="page"' : ''}>${ic(i, i === 'more' ? 'dots' : '')}<span>${name}</span>${id === 'more' && suLeft ? `<span class="badge" aria-hidden="true">${suLeft}</span><span class="vh">, ${suLeft} set-up steps left</span>` : ''}</button>`).join('');
+  $('#tabbar').innerHTML = TABS.map(([id, name, i]) => `<button class="${tcur === id ? 'on' : ''}" style="${pcol(id, 1)}" data-go="${id}" ${tcur === id ? 'aria-current="page"' : ''}>${ic(i, i === 'more' ? 'dots' : '')}<span>${name}</span>${id === 'more' && suLeft ? `<span class="badge" aria-hidden="true">${suLeft}</span><span class="vh">, ${suLeft} set-up steps left</span>` : ''}</button>`).join('');
   $('#pmini').innerHTML = cur !== 'now' && S.data && !PAGES[cur].classic ? miniHTML() : '';
   paintAsk();
   $('#main').classList.toggle('isnow', cur === 'now' || cur === 'dj' || cur === 'holiday' || cur === 'lights');
@@ -4956,7 +5249,7 @@ function stripHTML() {
   const opts = [['recent','Recent'],['quick','Quick'],['mine','Favourites']].concat(made ? [['made','Made for your ' + shapeOf(r)]] : []);
   return `<section class="strip" aria-label="Recent, Favourites${made ? ' and Made for your ' + shapeOf(r) : ''}">
     <div class="strip-h">${seg('strip', opts, S.strip, 'small')}<button class="k36 plain" data-go="looks">See all</button></div>
-    <div class="tiles" id="tiles">${items.length ? items.map((it, i) => { const pl = it.name === now; return `<button class="tile ${pl ? 'playing' : 'holdable'}" data-pick="strip:${i}" ${pl ? 'aria-current="true"' : holdAttr()}><span class="art" style="background-image:${esc(picBG(shape, it.pic))}"></span><span class="nm">${esc(it.name)}</span><span class="tg">${pl ? 'Playing' : S.strip === 'recent' ? 'Recent' : S.strip === 'quick' ? 'Quick' : S.strip === 'mine' ? 'Favourite' : 'Made for you'}</span></button>`; }).join('')
+    <div class="tiles" id="tiles">${items.length ? items.map((it, i) => { const pl = it.name === now; return `<button class="tile ${pl ? 'playing' : 'holdable'}" data-pick="strip:${i}" title="${esc(it.name)}" ${pl ? 'aria-current="true"' : holdAttr()}>${picArt(shape, it.pic, 1)}<span class="nm">${esc(it.name)}</span><span class="tg">${pl ? 'Playing' : S.strip === 'recent' ? 'Recent' : S.strip === 'quick' ? 'Quick' : S.strip === 'mine' ? 'Favourite' : 'Made for you'}</span></button>`; }).join('')
       : `<p class="empty">${S.strip === 'mine' ? 'No favourites yet. Tap the heart on the live picture to keep what is playing.' : S.strip === 'quick' ? 'Nothing on Quick yet. On Looks, tap Edit, then Quick on the looks you want here.' : 'Looks you play show up here.'}</p>`}</div>
   </section>`;
 }
@@ -4967,8 +5260,10 @@ function feelHTML() {
   const st = S.status || {}, blend = Math.round((+st.blend || 1) * 10), delay = Math.round(+st.delay || 0);
   const MOODS = [['auto','Auto'],['warm','Warm'],['cool','Cool'],['party','Party'],['rainbow','Rainbow'],['holiday', holidayNow()[0]]];   // holiday: from show.js line 90
   return `${fun && S.hearts ? `<div class="sect">${mixHTML()}</div>` : ''}<div class="sect"><div class="sect-h">How lively</div>${seg('pace', [['chill','Chill'],['normal','Normal'],['hype','Hype']], st.pace || 'normal')}</div>
+    <div class="sect"><div class="sect-h">Brightness</div><div class="group">
+      ${slider('sl-bright', esc(roomLabel()), 'sun', bri, 1, 100, v => v + '%')}
+    </div></div>${blHTML(false)}
     <div class="sect"><div class="group">
-      ${slider('sl-bright', 'Brightness', 'sun', bri, 1, 100, v => v + '%')}
       ${calm ? slider('sl-speed', 'Speed', 'speed', spd, 25, 300, v => (v / 100).toFixed(2).replace(/0$/, '') + 'x') : ''}
       ${fun ? slider('sl-fun', 'Fun speed', 'sparkle', S.funPct, 25, 100, v => v + '%') : ''}
       ${slider('sl-blend', 'Blend between looks', 'looks', blend, 2, 40, v => 'x' + (v / 10).toFixed(1))}
@@ -5032,7 +5327,7 @@ function renderNow() {
   const pics = allSel() ? rooms() : ts;
   const mx = m === 'fun' && S.hearts ? mixNow() : null;
   return `<div class="now vibes"><div class="now-main">
-    ${takeover() ? `<div class="banner" role="status">${ic('flame')}<p><b>${esc(takeover())} is on the lights.</b> Calm, Fun, Music and looks play again once it's off.</p><button class="k44 tinted" data-act="back-show">Back to the show</button></div>` : ''}
+    ${takeover() ? `<div class="banner" role="status">${ic('flame')}<p><b>${esc(takeover())} is on the lights.</b> Calm, Fun, Music and looks play again once it's off.${mirDark() ? `<p class="foot" role="status" style="margin:6px 0 0">${ic('info')} This app blocks full-screen capture. Press Esc, then Fn + F11 in Chrome for full screen.</span>` : ''}</p><button class="k44 tinted" data-act="back-show">Back to the show</button></div>` : ''}
     ${lockedOn() ? `<div class="banner" role="status">${ic('lock')}<p><b>${esc(lockName(lockedOn()))} is on all lights.</b> Calm, Fun, Music and looks wait until it's off.</p><button class="k44 filled" data-act="back-vibes">${ic('vibes')}Back to Vibes</button></div>`
       : vibesOff().length ? `<button class="k56 filled backvibes" data-act="back-vibes">${ic('vibes')}<span>Back to Vibes<small>Lets go of ${esc(vibesOff().slice(0, 3).join(', '))}</small></span></button>` : ''}
     ${downBannersHTML()}
@@ -5042,10 +5337,11 @@ function renderNow() {
       ${held ? `<div class="pv">${ic('lock')} ${lockedOn() ? 'Locked' : 'Holding'}</div>` : ''}
       <div class="cap"><div class="grow"><div class="ttl">${esc(takeover() || lookName(r))}</div><div class="sub">${esc(roomLabel())} · ${m === 'calm' ? 'Calm' : m ? modeName() + ' show' : 'Mixed'}${r.random && !held && m === 'calm' ? ` · changes every ${r.random} min` : ''}</div></div>${heartBtn()}${S.fullv ? '' : `<button class="k44 icon44 mirk" data-go="mirror" aria-label="Screen mirror">${ic('screen')}</button>`}${fvKey()}</div></div>
     <div class="ctl">
-      <div class="acts">
+      <div class="acts a4">
         <button class="k56 filled holdable" data-act="next"${holdAttr()}>${ic('next')}<span>Next</span><kbd>Space</kbd></button>
         <button class="ktile holdbtn ${held ? 'on' : ''}" data-act="hold" aria-pressed="${held}" title="Enter">${ic('lock')}<span>${held ? 'Holding' : 'Hold'}</span></button>
         <button class="ktile holdable" data-act="surprise"${holdAttr()}>${ic('dice')}<span>Surprise</span></button>
+        ${playAllKey('ktile')}
       </div>
       ${held && !lockedOn() ? `<p class="holdnote" role="status">${ic('info')}<span>Hold is on, so this look stays. Next, Surprise, Calm / Fun / Music and the looks wait until you tap Hold again.</span></p>` : ''}
       <div class="holdable">${seg('mode', [['calm','Calm','moon'],['fun','Fun','sparkle'],['music','Music','music']], m, 'mode')}</div>
@@ -5073,6 +5369,9 @@ function takeover() {
   return '';
 }
 const roomLook = list => { const L = (list || []).map(x => x.look || 'sunny'); return L.includes('stage') ? 'stage' : L.includes('plain') && !L.includes('sunny') ? 'plain' : 'sunny'; };
+/* Nov 27 (Graham: "we need a way to like release it back to whatever it was in case it gets stuck"): the Back to Vibes key from Vibes, at the top of
+   every page whenever something sits on top of the vibes (a pinned effect, holiday, fireplace, scene, mirror, feed, DJ effects, layers...). */
+const relKeyHTML = () => vibesOff().length ? `<button class="k56 filled backvibes" data-act="back-vibes">${ic('vibes')}<span>Back to Vibes<small>Lets go of ${esc(vibesOff().slice(0, 3).join(', '))}</small></span></button>` : '';
 function vibesOff() {   // what sits on top of the plain vibes right now (empty = nothing to let go of)
   const s = S.status || {}, fd = s.feeds || {}, dj = s.dj || {}, out = [];
   if (s.locked) out.push('a locked effect'); if (s.holiday) out.push('a holiday'); if (s.fireplace && s.fireplace.on) out.push('the fireplace');
@@ -5430,6 +5729,7 @@ function djShowHTML() {
   const all = Object.keys(cat.effects || {}).length, q = S.fxQ.trim().toLowerCase(), list = Object.entries(cat.effects || {}).filter(([k, v]) => !q || k.toLowerCase().includes(q) || (v.about || '').toLowerCase().includes(q));
   return head + `<div class="sect"><div class="sect-h">Feature an effect · ${q ? list.length + ' found' : all}</div>
     <p class="foot" style="margin:0 0 8px">Play shows it for this song part. Pin keeps it on until you let the show flow again.</p>
+    <div style="margin:0 0 10px"><button class="k44 tinted" data-act="af-open" title="See every effect as pictures on Looks" aria-label="See all effects as pictures on Looks">${ic('image')}Pictures</button></div>
     ${st.locked ? `<div class="group" style="margin-bottom:10px"><div class="row">${ic('pin')}<span class="grow">Pinned: ${esc(lockName(st.locked))}</span><button class="k44 filled" data-act="fx-flow">Let it flow</button></div></div>` : ''}
     <label class="searchf">${ic('search')}<span class="vh">Search effects</span><input type="search" id="fxq" placeholder="Search ${all} effects" value="${esc(S.fxQ)}" autocomplete="off"></label>
     <div class="group fxlist">${list.slice(0, S.fxShow).map(([k, v]) => `<div class="row"><span class="grow">${esc(k)}<small>${esc((v.about || '').slice(0, 110))}</small></span><button class="k44 tinted" data-fx="${esc(k)}" aria-label="Play ${esc(k)} for this song part">Play</button><button class="k44 icon44 ${st.locked === k ? 'filled' : 'tinted'}" data-fxpin="${esc(k)}" aria-pressed="${st.locked === k}" aria-label="${st.locked === k ? 'Unpin' : 'Pin'} ${esc(k)}">${ic('pin')}</button></div>`).join('') || '<div class="row"><span class="grow"><small>No effects match that. Try another word.</small></span></div>'}</div>
@@ -5506,8 +5806,8 @@ function briSheet() {
   const b = Math.round(+((S.status || {}).brightness) || 100);
   return `<div class="scrim" data-close="briPop"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="briT"><div class="grab"></div>
     <div class="sheet-h"><h2 id="briT">Brightness</h2><button class="k44 icon44 tinted" data-act="bri-close" aria-label="Close">${ic('x')}</button></div>
-    <div class="group" style="margin-top:8px">${slider('sl-briall', 'All lights', 'sun', b, 2, 100, v => v + '%')}</div>
-    <div class="bripre">${[25, 50, 75, 100].map(v => `<button class="k44 ${b === v ? 'filled' : 'tinted'}" data-bri="${v}" aria-pressed="${b === v}">${v}%</button>`).join('')}</div></div></div>`;
+    <div class="sect-h" style="margin-top:8px">Brightness</div><div class="group">${slider('sl-briall', 'All lights', 'sun', b, 2, 100, v => v + '%')}</div>
+    <div class="bripre">${[25, 50, 75, 100].map(v => `<button class="k44 ${b === v ? 'filled' : 'tinted'}" data-bri="${v}" aria-pressed="${b === v}">${v}%</button>`).join('')}</div>${blHTML(true)}</div></div>`;
 }
 /* full view of the live picture (core.js full screen; turned sideways on phones). 3D spin is not in v2 yet */
 const fvKey = abs => `<button class="k44 icon44 fvk${abs ? ' abs' : ''}" data-act="fullview" aria-pressed="${!!S.fullv}" aria-label="${S.fullv ? 'Leave full view' : 'Full view of the live picture'}">${ic(S.fullv ? 'x' : 'fit')}</button>`;
@@ -5558,14 +5858,55 @@ const bigBand = () => `<button class="band big" data-act="big-on" aria-label="Bi
    picture; the full name in the tooltip and for screen readers. The pink bar carries on after the tiles. Below 1000 px the rail stays as
    it is (phones and iPads upright have the mini player). No glow, no pulsing, no grey. ---- */
 const ldHex = (s, i) => parseInt(s.substr(i, 2), 16);
-function ldDots(g, f, x0, y0, w, h) {   // from livedock.js lines 56-64
+function ldDots(g, f, x0, y0, w, h, day) {   // from livedock.js lines 56-64 (day: Day's white tile, dim dots soft, pale ones ringed)
   if (!f || !f.w || !f.rgb) return; const fh = f.h || 1, cell = Math.min(w / f.w, h / fh); if (cell <= 0) return;
   const ox = Math.round(x0 + (w - cell * f.w) / 2), oy = Math.round(y0 + (h - cell * fh) / 2), rad = Math.max(0.8, cell * 0.4), round = cell >= 3;
   for (let y = 0; y < fh; y++) for (let x = 0; x < f.w; x++) { const i = (y * f.w + x) * 6, r = ldHex(f.rgb, i), gg = ldHex(f.rgb, i + 2), b = ldHex(f.rgb, i + 4);
-    if (r + gg + b < 12) continue; g.fillStyle = `rgb(${r},${gg},${b})`;
-    if (round) { g.beginPath(); g.arc(ox + (x + .5) * cell, oy + (y + .5) * cell, rad, 0, 6.283); g.fill(); }
+    if (r + gg + b < 12) continue; const mx = Math.max(r, gg, b), wo = day && mx - Math.min(r, gg, b) < mx * .35 && mx < 210; g.fillStyle = wo ? picOff() : day ? `rgb(${picLit(r, gg, b)})` : `rgb(${r},${gg},${b})`;
+    if (round) { g.beginPath(); g.arc(ox + (x + .5) * cell, oy + (y + .5) * cell, rad, 0, 6.283); g.fill(); if (day && !wo) picRing(g, r, gg, b); }
     else g.fillRect(ox + x * cell, oy + y * cell, Math.max(1, cell * 0.85), Math.max(1, cell * 0.85)); }
 }
+/* ---------- CALM BACKGROUND (Nov 27, Graham: "in our opening sequence... there's this pulse that's very faint... every once in a while, randomly, a wave
+   comes through... it's pleasant, it's calm, it's not obtrusive, and it's random... it only comes through in certain areas, because there's cards"; picked
+   "Day B" for Day "and also on the dark as well. That way there's not just dots everywhere"). The opening screen's LED wall idea: the page ground stays plain;
+   every 6 to 15 s one soft wave (ripple, sweep, drifting glow or line) lights a dot grid where it passes, in the GlowBop rainbow, only in the gaps between
+   cards. Nothing moves between waves (no idle pulse), nothing at all with reduced motion, and Settings > This screen turns it off. ---------- */
+const BGW = {on: store.get('gb2_bgwall', true) !== false, cv: null, cx: null, W: 0, H: 0, wave: null, next: 0, raf: 0};
+const BGW_PAL = [[255,61,154],[255,122,61],[255,178,61],[182,255,61],[46,230,200],[51,214,255],[102,119,255],[155,61,255]];
+const BGW_STY = ['ripple', 'sweep', 'glow', 'line'], BGW_P = 26;
+const bgwCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function bgwFit() { const c = BGW.cv; if (!c) return; const r = devicePixelRatio || 1; BGW.W = innerWidth; BGW.H = innerHeight; c.width = BGW.W * r; c.height = BGW.H * r; BGW.cx.setTransform(r, 0, 0, r, 0, 0); }
+function bgwNew(now) { const pick = a => a[Math.floor(Math.random() * a.length)], W = BGW.W, H = BGW.H, st = pick(BGW_STY);
+  BGW.wave = {s: st, c: pick(BGW_PAL), c2: pick(BGW_PAL), t: now, dur: st === 'glow' ? 7000 : 5200, x: W * (.15 + Math.random() * .7), y: H * (.15 + Math.random() * .7), ang: Math.random() * 6.283, dir: Math.random() < .5 ? 1 : -1}; }
+function bgwK(w, x, y, now) { const W = BGW.W, H = BGW.H, a = (now - w.t) / w.dur; if (a >= 1) return 0; const fade = Math.sin(Math.PI * a);
+  if (w.s === 'ripple') { const R = a * Math.hypot(W, H) * .55, d = Math.hypot(x - w.x, y - w.y); return Math.exp(-Math.pow((d - R) / 70, 2)) * fade; }
+  if (w.s === 'sweep') { const ux = Math.cos(w.ang), uy = Math.sin(w.ang), span = Math.abs(ux) * W + Math.abs(uy) * H, p = (x * ux + y * uy) - (-span * .1 + a * span * 1.2 + Math.min(0, ux) * W + Math.min(0, uy) * H); return Math.exp(-Math.pow(p / 120, 2)) * fade; }
+  if (w.s === 'glow') { const gx = w.x + Math.cos(w.ang) * a * W * .25, gy = w.y + Math.sin(w.ang) * a * H * .25, d = Math.hypot(x - gx, y - gy); return Math.exp(-Math.pow(d / 260, 2)) * fade; }
+  const yy = w.dir > 0 ? a * H * 1.2 - H * .1 : H * 1.1 - a * H * 1.2; return Math.exp(-Math.pow((y - yy) / 40, 2)) * fade * (.6 + .4 * Math.sin(x / 90 + a * 6)); }
+function bgwDraw(now) {
+  BGW.raf = 0; if (!BGW.on || !BGW.cv) return;
+  const cx = BGW.cx, W = BGW.W, H = BGW.H, dk = document.documentElement.dataset.mode !== 'light';
+  if (document.visibilityState !== 'visible' || bgwCalm()) { cx.clearRect(0, 0, W, H); BGW.wave = null; BGW.raf = requestAnimationFrame(t => setTimeout(() => bgwDraw(performance.now()), 2000)); return; }
+  if (!BGW.wave && now > BGW.next) bgwNew(now);
+  const w = BGW.wave;
+  if (!w) { BGW.raf = requestAnimationFrame(bgwDraw); return; }
+  cx.clearRect(0, 0, W, H);
+  if (now - w.t > w.dur) { BGW.wave = null; BGW.next = now + 6000 + Math.random() * 9000; BGW.raf = requestAnimationFrame(bgwDraw); return; }
+  const lo = dk ? .06 : .04, hi = dk ? .30 : .42;
+  for (let y = BGW_P / 2; y < H; y += BGW_P) for (let x = BGW_P / 2; x < W; x += BGW_P) {
+    const h = bgwK(w, x, y, now); if (h < .03) continue;
+    const t = Math.min(1, x / W), c = w.c.map((v, i) => Math.round(v + (w.c2[i] - v) * t));
+    cx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${(lo + hi * h).toFixed(3)})`; cx.beginPath(); cx.arc(x, y, 3.4, 0, 6.283); cx.fill(); }
+  BGW.raf = requestAnimationFrame(bgwDraw);
+}
+function bgwStart() {
+  document.documentElement.classList.toggle('bgw', BGW.on);
+  if (!BGW.on) { if (BGW.cx) BGW.cx.clearRect(0, 0, BGW.W, BGW.H); return; }
+  if (!BGW.cv) { const c = document.createElement('canvas'); c.id = 'bgwall'; c.setAttribute('aria-hidden', 'true'); document.body.prepend(c); BGW.cv = c; BGW.cx = c.getContext('2d'); addEventListener('resize', bgwFit); }
+  bgwFit(); BGW.next = performance.now() + 4000; if (!BGW.raf) BGW.raf = requestAnimationFrame(bgwDraw);
+}
+function bgwSet(on) { BGW.on = !!on; store.set('gb2_bgwall', BGW.on); bgwStart(); }
+setTimeout(bgwStart, 800);
 const LD_TWO = {nanoleaf: 'NL'};   // one-word brand names made of two words (Graham: Nanoleaf = NL)
 function ldIni(name) {   // the first letter of each word (up to 3); a one-word name takes its first two letters
   const w = String(name || '').trim().split(/\s+/).filter(Boolean); if (!w.length) return '';
@@ -5590,10 +5931,10 @@ function ldDraw() {
   if (sig !== LD.sig) { LD.sig = sig;
     box.innerHTML = list.map(r => `<button class="lbt" type="button" data-lroom="${esc(r.id)}" title="${esc(r.name)}" aria-label="${esc(r.name)}, live. Tap for Vibes with ${esc(r.name)} picked, hold for options" style="--pw:${Math.round(ar(r) * ph)}px;--ph:${ph}px"><span class="lbp"><canvas aria-hidden="true"></canvas><span class="ini" aria-hidden="true">${esc(ldIni(r.name))}</span></span></button>`).join(''); }
   const dpr = Math.min(3, devicePixelRatio || 1);
-  box.querySelectorAll('.lbt').forEach(btn => { const r = list.find(x => x.id === btn.dataset.lroom), cv = btn.querySelector('canvas'); if (!r || !cv) return;
+  box.querySelectorAll('.lbt').forEach(btn => { const r = list.find(x => x.id === btn.dataset.lroom), cv = btn.querySelector('canvas'); if (!r || !cv) return; if (t3Room(r.id)) { t3Use(cv, r.id, true); return; }   // Nov 27: the tree as a tree
     const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#08051a'; g.fillRect(0, 0, W, H); ldDots(g, r.f, 0, 0, W, H); });
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); const day = picDay(); g.fillStyle = day ? '#fff' : '#08051a'; g.fillRect(0, 0, W, H); ldDots(g, r.f, 0, 0, W, H, day); });
 }
 const ldRoomOf = e => { const b = e.target.closest && e.target.closest('.lbt'); return b ? rooms().find(r => r.id === b.dataset.lroom) || {id: b.dataset.lroom, name: b.title} : null; };
 function ldControl(c) { if (c && c.id) { S.sel = c.id; store.set('gb2_sel', c.id); } S.ldMenu = false; renderOver(); go('now'); }
@@ -5620,6 +5961,16 @@ function ldSet(on) { LD.on = !!on; LD.sig = ''; if (window.GB && GB.store) GB.st
   bar.addEventListener('pointermove', e => { if (lp && at && Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 10) { clearTimeout(lp); lp = 0; } });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => bar.addEventListener(t, () => { clearTimeout(lp); lp = 0; }));
   addEventListener('resize', () => { LD.sig = ''; ldDraw(); });
+  /* Nov 27 (Graham: "the side rail and the size of the glow boxes... the side rail can basically just be that size... frees up real estate for more
+     curtains... and on our actual screen"): the side list ends where the GLOWBOP box ends (its right edge + the list's 10 px edge), 180 to 240 px. */
+  function sideFit() {
+    const b = document.querySelector('#hd > .bars > b'); if (!b || innerWidth < 700) return;
+    const r = b.getBoundingClientRect(); if (!r.width) return;
+    const w = Math.max(180, Math.min(240, Math.round(r.right + 10)));
+    if (document.documentElement.style.getPropertyValue('--sideW') !== w + 'px') document.documentElement.style.setProperty('--sideW', w + 'px');
+  }
+  addEventListener('resize', sideFit); addEventListener('load', sideFit); setTimeout(sideFit, 400); setTimeout(sideFit, 2500);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(sideFit); const hook = () => { const b = document.querySelector('#hd > .bars > b'); if (b) { ro.observe(b); ro.observe(document.documentElement); } else setTimeout(hook, 500); }; hook(); }
   LD_MQ.addEventListener('change', () => { LD.sig = ''; ldDraw(); frames(); });   // crossing 1000 px: the tiles come or go at once
 })();
 
@@ -5767,6 +6118,102 @@ document.addEventListener('change', e => {   // DJ's Tree look: always plays on 
   if (!treeOwn()) { S.tlive = true; store.set('gb2_tlive', true); setTreeMode('own'); } else treeLock(v);
   const lk = treeLooks().find(x => x.id === v); toast(v === 'auto' ? 'GlowBop picks the tree looks' : (lk ? lk.name : v) + ' on your tree');
 });
+
+/* ---- Tree on a cone (Nov 27, Graham: "we need to show a christmas tree shape and how the lights are moving on it ... we can just use the map
+   that the lights have and play it on a 'cone' shape of a tree"; "we make a standard 3d cone shape that we then just put anyones loaded map
+   onto"). Every live picture of a tree room (Vibes stage, DJ, Holiday & tree, the live strips under the light chips, the top rail's tile,
+   Big screen) is ONE standard cone tree: fixed shape, a short trunk, no star (Graham: "get the star off the top"). Each bulb keeps only its height (bottom to top -> 0..1)
+   and its angle round the trunk from its map (GET /api/tree/view p: atan2 of x / z round the trunk; a flat map: x across -> angle); its
+   radius is always the cone's at that height. Its colour: the same picture spot as C20 (rc -> /api/light/frames pixel). No map: the tree's
+   own picture wraps round the cone (column -> angle, row -> height). Bulbs as treelooks.js tvBulb / tvSide (back ones smaller and dimmer).
+   One turn every 20 s (none with reduced motion), stops while touched, drag to spin. Small ones 20 fps, big ones up to 60, only while on
+   screen and the page is visible; the colours still come from frames()' one request and are reused between pictures. ---- */
+const T3 = {R: .34, PITCH: .2, ang: 0, last: 0, raf: 0, hold: 0, drag: null, eat: 0, at: 0, busy: false, cvs: new Set(), vis: new WeakSet(), io: null,
+  models: new WeakMap(), syn: {}, cols: {}, rm: matchMedia('(prefers-reduced-motion: reduce)')};
+const t3Room = id => /^tree-/.test(String(id || ''));
+function t3Load() {   // the trees' maps: once, then every 5 minutes (quietly, no re-render; C20 shares them)
+  if (T3.busy || Date.now() - T3.at < (TV.views ? 300000 : 30000)) return; T3.busy = true; T3.at = Date.now();
+  fetch('/api/tree/view', {cache: 'no-store'}).then(r => r.json()).then(v => { if (v && v.trees) { TV.views = v.trees; TV.at = Date.now(); } }).catch(() => {}).then(() => { T3.busy = false; });
+}
+function t3Model(room) {   // -> {n, a: angle round the trunk, h: height 0..1, rc: picture spot} on the standard cone
+  const T = (TV.views || []).find(x => x.group === room && x.p && x.p.length && x.rc && x.rc.length === x.p.length);
+  if (T) { let m = T3.models.get(T); if (m) return m;
+    const P = T.p, n = P.length; let h0 = 1e9, h1 = -1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    P.forEach(q => { h0 = Math.min(h0, q[1]); h1 = Math.max(h1, q[1]); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[2]); z1 = Math.max(z1, q[2]); });
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, flat = z1 - z0 < 1e-4, dh = Math.max(1e-6, h1 - h0), dx = Math.max(1e-6, x1 - x0), a = new Float32Array(n), h = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const q = P[i]; h[i] = (q[1] - h0) / dh; a[i] = flat ? ((q[0] - x0) / dx - .5) * 6.2832 : Math.atan2(q[0] - cx, q[2] - cz); }
+    m = {n, a, h, rc: T.rc, how: T.how}; T3.models.set(T, m); return m; }
+  const f = LD.FR[room]; if (!f || !f.w || !f.h) return null;
+  const k = f.w + 'x' + f.h, s = T3.syn[room]; if (s && s.k === k) return s;
+  const n = f.w * f.h, a = new Float32Array(n), h = new Float32Array(n), rc = new Array(n);
+  for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) { const i = y * f.w + x; a[i] = ((x + .5) / f.w - .5) * 6.2832; h[i] = 1 - (y + .5) / f.h; rc[i] = [y, x]; }
+  return (T3.syn[room] = {k, n, a, h, rc, how: 'picture'});
+}
+function t3Cols(room, m, day) {   // every bulb's fill now, worked out once per new picture (Day: bold, as picLit)
+  const f = LD.FR[room]; if (!f || !f.rgb || !f.w) return null;
+  const key = room + (day ? ':d' : ':n'), pk = day ? picOff() : '', o = T3.cols[key];
+  if (o && o.rgb === f.rgb && o.m === m && o.pk === pk) return o;
+  const px = tvHex(f.rgb), n = m.n, fill = new Array(n), lv = new Float32Array(n), ring = new Uint8Array(n);
+  for (let i = 0; i < n; i++) { const q = m.rc[i], j = (Math.min(f.h - 1, Math.max(0, Math.floor(q[0]))) * f.w + Math.min(f.w - 1, Math.max(0, Math.floor(q[1])))) * 3;
+    const r = px[j] | 0, gg = px[j + 1] | 0, b = px[j + 2] | 0; lv[i] = Math.max(r, gg, b) / 255; if (r + gg + b < 12) { fill[i] = ''; continue; }
+    if (day) { fill[i] = `rgb(${picLit(r, gg, b)})`; ring[i] = .2126 * r + .7152 * gg + .0722 * b > 185 ? 1 : 0; }
+    else { const mx = lv[i] * 255, s = Math.pow(lv[i], .55) * 255 / mx; fill[i] = `rgb(${Math.round(r * s)},${Math.round(gg * s)},${Math.round(b * s)})`; } }   // Night: a dim bulb lifted (its colour kept) so it still reads
+  return (T3.cols[key] = {rgb: f.rgb, m, pk, fill, lv, ring});
+}
+function t3Draw(cv, st) {
+  const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+  const dpr = Math.min(2, devicePixelRatio || 1); if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext('2d'), day = st.rail ? picDay() : picDay(cv), small = st.small = st.rail || W < 130 || H < 96, m = t3Model(st.room), C = m ? t3Cols(st.room, m, day) : null;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  g.fillStyle = day ? '#fff' : st.rail ? '#08051a' : '#050407'; g.fillRect(0, 0, W, H);
+  const R = T3.R, sp = Math.sin(T3.PITCH), cp = Math.cos(T3.PITCH), STAR = .04, TRUNK = .08, tall = STAR + cp + R * sp + TRUNK;
+  const Sz = Math.min(H * (small ? .95 : .9) / tall, W * .92 / (2 * R)), cx = W / 2, top = (H - tall * Sz) / 2 + STAR * Sz, by = top + cp * Sz, bw = R * Sz, bh = bw * sp;
+  g.fillStyle = day ? '#9a6b43' : '#3b2616'; g.fillRect(cx - Sz * .035, by, Sz * .07, bh + TRUNK * Sz);   // the trunk
+  g.beginPath(); g.moveTo(cx, top); g.lineTo(cx + bw, by); g.ellipse(cx, by, bw, bh, 0, 0, Math.PI); g.closePath();   // the cone, its round base seen a little from above
+  g.fillStyle = day ? '#e4f2e8' : '#06170c'; g.fill(); g.lineWidth = Math.max(1, Sz * .006); g.strokeStyle = day ? '#86bb98' : '#174a2a'; g.stroke();
+  if (m) { const n = m.n, ang = T3.ang, nw = k => (st[k] && st[k].length === n) ? st[k] : (st[k] = new Float32Array(n)), X = nw('X'), Y = nw('Y'), D = nw('D');
+    const ord = st.o && st.o.length === n ? st.o : (st.o = Array.from({length: n}, (_, i) => i));
+    for (let i = 0; i < n; i++) { const th = m.a[i] + ang, r = R * (1 - m.h[i]), d = Math.cos(th); X[i] = cx + r * Math.sin(th) * Sz; Y[i] = by - m.h[i] * cp * Sz + r * d * sp * Sz; D[i] = d; }
+    ord.sort((u, w) => D[u] - D[w]);   // back bulbs first, the front ones over them
+    const rb = Math.max(small ? .9 : 1.4, Sz * (small ? .02 : .016)), offc = day ? picOff() : '#2B1B6B';
+    for (let k = 0; k < n; k++) { const i = ord[k], f = (D[i] + 1) / 2, a = day ? .5 + .5 * f : .3 + .7 * f, rr = rb * (.6 + .55 * f), fill = C ? C.fill[i] : '';
+      if (!fill) { if (small) continue; g.globalAlpha = .5 * a; g.fillStyle = offc; g.beginPath(); g.arc(X[i], Y[i], rr * .75, 0, 6.2832); g.fill(); continue; }
+      const lv = C.lv[i]; g.fillStyle = fill;
+      if (!day && !small) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = .14 * lv * a; g.beginPath(); g.arc(X[i], Y[i], rr * 2, 0, 6.2832); g.fill(); g.globalCompositeOperation = 'source-over'; }
+      g.globalAlpha = (day ? 1 : .6 + .4 * lv) * a; g.beginPath(); g.arc(X[i], Y[i], rr, 0, 6.2832); g.fill();
+      if (day && !small && C.ring[i]) { g.lineWidth = 1; g.strokeStyle = 'rgba(22,19,31,.28)'; g.stroke(); } }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+}
+function t3Use(cv, room, rail) {   // a canvas that shows a tree room: the loop below draws it while it is on screen
+  const st = cv._t3 || (cv._t3 = {}); st.room = room; st.rail = !!rail; st.dirty = true;
+  if (!T3.cvs.has(cv)) { T3.cvs.add(cv); cv.classList.add('t3');
+    if (!T3.io && 'IntersectionObserver' in window) T3.io = new IntersectionObserver(es => { es.forEach(x => { if (x.isIntersecting) { T3.vis.add(x.target); if (x.target._t3) x.target._t3.dirty = true; } else T3.vis.delete(x.target); }); t3Kick(); });
+    if (T3.io) T3.io.observe(cv); else T3.vis.add(cv); }
+}
+function t3Kick() { if (!T3.raf && !document.hidden && T3.cvs.size) T3.raf = requestAnimationFrame(t3Tick); }
+function t3Tick(now) {
+  T3.raf = 0; if (document.hidden) { T3.last = 0; return; }
+  T3.cvs.forEach(cv => { if (!cv.isConnected) { T3.cvs.delete(cv); if (T3.io) T3.io.unobserve(cv); } });
+  const keep = !T3.rm.matches || !!T3.drag, turn = !T3.rm.matches && !T3.drag && now >= T3.hold, dt = Math.min(.1, (now - (T3.last || now)) / 1000); T3.last = now;
+  if (turn) T3.ang = (T3.ang + dt * 6.2832 / 20) % 6.2832;   // one turn every 20 s
+  let live = 0;
+  T3.cvs.forEach(cv => { const st = cv._t3; if (!st || !T3.vis.has(cv)) return; live++;
+    if ((st.dirty || st.a !== T3.ang) && (!keep || now - (st.t || 0) >= (st.small ? 48 : 0))) { st.dirty = false; st.a = T3.ang; st.t = now; t3Draw(cv, st); } });   // small: 20 fps
+  if (live && keep) T3.raf = requestAnimationFrame(t3Tick); else T3.last = 0;
+}
+(function t3Init() {   // touch stops the turn, a sideways drag spins it (the rail's small tiles only stop), a drag is not a tap
+  const hit = e => e.target && e.target.closest ? e.target.closest('canvas.t3') : null;
+  document.addEventListener('pointerdown', e => { const cv = hit(e); if (!cv || !cv._t3) return; T3.hold = Infinity;
+    if (!cv._t3.rail) T3.drag = {x: e.clientX, a: T3.ang, id: e.pointerId, moved: false}; t3Kick(); }, true);
+  document.addEventListener('pointermove', e => { const d = T3.drag; if (!d || e.pointerId !== d.id) return; const dx = e.clientX - d.x;
+    if (Math.abs(dx) > 6) d.moved = true; if (d.moved) { T3.ang = ((d.a + dx * .014) % 6.2832 + 6.2832) % 6.2832; t3Kick(); } }, true);
+  const up = e => { const d = T3.drag; if (d && e.pointerId !== d.id) return; if (!d && T3.hold !== Infinity) return;
+    if (d && d.moved) T3.eat = Date.now() + 500; T3.drag = null; T3.hold = performance.now() + 1500; t3Kick(); };
+  ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, up, true));
+  document.addEventListener('click', e => { if (Date.now() < T3.eat && hit(e)) { T3.eat = 0; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { T3.cvs.forEach(cv => { if (cv._t3) cv._t3.dirty = true; }); t3Kick(); } });
+  if (T3.rm.addEventListener) T3.rm.addEventListener('change', () => { T3.cvs.forEach(cv => { if (cv._t3) cv._t3.dirty = true; }); t3Kick(); });
+})();
 
 /* Layer two looks: from light.html lines 638-643 (v2: Calm rooms that play a look); Pin to Quick and Remove from Favourites: light.html lines 954-960 and 983-985 */
 function layerKey() {
@@ -5922,9 +6369,9 @@ function holidayBody(k, on) {
 }
 
 /* ---------- try a look on the real lights before picking it (idea 1); leaving puts back what played ---------- */
-const lookItemOf = el => { const [kind, i] = (el.dataset.pick || '').split(':'); if (kind !== 'look') return null; const q = S.q.trim().toLowerCase(); return lookList().out.filter(x => q ? x.name.toLowerCase().includes(q) : x.cat === S.cat)[+i]; };
+const lookItemOf = el => { const [kind, i] = (el.dataset.pick || '').split(':'); if (kind !== 'look') return null; return lookShown(lookList().out)[+i]; };
 function tryStart(el, how) {
-  const it = lookItemOf(el); if (!it || isHeld() || it.b.fire || it.b.mirror || 'fav' in it.b || takeover()) return;
+  const it = lookItemOf(el); if (!it || isHeld() || it.b.fire || it.b.mirror || it.b.fx || 'fav' in it.b || takeover()) return;   // a show effect (All effects) is not tried
   if (S.trying && S.trying.name === it.name) return;
   if (S.trying) tryEnd(true);
   const prev = {}; targets().forEach(r => { prev[r.id] = {on: r.on, mode: r.mode, scene: r.scene, vibe: r.vibe, motion: r.motion, dir: r.dir, random: r.random}; });
@@ -6223,7 +6670,7 @@ function arFit() { const W = $('#arrWrap').clientWidth, H = $('#arrWrap').client
 const arS = (x, y) => [AR.V.ox + (x + .5) * AR.V.s, AR.V.oy + (y + .5) * AR.V.s];
 const arW = (sx, sy) => [(sx - AR.V.ox) / AR.V.s - .5, (sy - AR.V.oy) / AR.V.s - .5];
 let arRAF = 0, arFT = 0;
-async function arFrames() { if ($('#arr').hidden) return; try { AR.fr = await (await fetch('/api/light/frames', {cache: 'no-store'})).json(); } catch (e) {} arFT = setTimeout(arFrames, 200); }
+async function arFrames() { if ($('#arr').hidden) return; try { AR.fr = ledFix(await (await fetch('/api/light/frames', {cache: 'no-store'})).json()); } catch (e) {} arFT = setTimeout(arFrames, 200); }
 function arColour(d, x, y, i, own) {   // the real colour bulb i shows now. From stringlay.js lines 961-967 (paintLive): the bulb's own spot in its show's live picture.
   // Not live = the light's own colour (classic); live but dark = null (drawn dim in its own colour, so you still see where every bulb is)
   const P = AR.pts[d.id], g = arGroupOf(d.id), fp = P && AR.fr[P.group], f = fp || (g && AR.fr[g.id]); if (!f || !f.rgb) return own;
@@ -6512,6 +6959,7 @@ function renderSettings() {
     <section class="sect" aria-labelledby="scrH"><h2 class="sect-h" id="scrH">This screen</h2>
       <div class="group">
         <div class="row">${ic('sun')}<span class="grow">Keep the screen on<small>Like a video app. Turn off to save battery.</small></span><input type="checkbox" class="sw" role="switch" id="awSw" aria-label="Keep the screen on"></div>
+        <div class="row">${ic('wave')}<span class="grow">Calm background<small>Now and then a soft wave of light drifts behind the page</small></span><input type="checkbox" class="sw" role="switch" data-sw="bgw" ${BGW.on ? 'checked' : ''} aria-label="Calm background"></div>
         <div class="row">${ic('sparkle')}<span class="grow">Live lights in the top bar<small>The long pink bar shows your lights, live. iPads sideways and computers.</small></span><input type="checkbox" class="sw" role="switch" data-sw="ldon" ${LD.on ? 'checked' : ''} aria-label="Live lights in the top bar"></div>
         <button class="row nav" data-act="big-on">${ic('fit')}<span class="grow">Big screen<small>Your lights live, full screen, for a TV or projector</small></span>${ic('chev','chev')}</button>
         <div class="row">${ic('textsize')}<span class="grow">Text size</span></div>
@@ -6917,6 +7365,7 @@ const mirRow = mir => `<button class="row nav" data-go="mirror">${ic('screen')}<
 const mirGrp = id => ((S.status || {}).groups || []).find(g => g.id === id);
 const mirOf = id => { const g = mirGrp(id); return g && g.mirror ? g.mirror : null; };
 const mirRooms = () => ((S.status || {}).groups || []).filter(g => g.mirror);
+const mirDark = () => { const st = S.status || {}; return !!((st.mirror && st.mirror.dark) || (st.groups || []).some(g => g.mirror && g.mirror.dark)); };   // engine: protected video captures black, it keeps the last colours glowing
 const mirAny = () => { const R = mirRooms(); return R.length ? R[0].mirror : (S.status || {}).mirror || null; };
 const mirPick = () => { if (allSel()) return mirAny(); const g = mirGrp(S.sel); return g && 'mirror' in g ? g.mirror || null : (S.status || {}).mirror || null; };
 const mirNames = () => { const R = mirRooms(), n = ((S.status || {}).groups || []).length; if (!R.length) return 'the lights'; if (n > 1 && R.length === n) return 'all your lights';
@@ -6928,7 +7377,7 @@ function renderMirror() {
   const rs = !S.data ? [] : allSel() ? rooms() : rooms().filter(x => x.id === S.sel), where = S.data ? roomLabel() : 'your lights';
   const styleOf = MIR_STYLES.find(x => x[0] === S.mirStyle) || MIR_STYLES[0];
   return `<div class="page1 mirp">
-    ${any ? `<div class="banner" role="status">${ic('screen')}<p><b>Screen mirror is on ${esc(mirNames())}.</b> Calm, Fun, Music and looks play there again once it's off.</p><button class="k44 tinted" data-act="back-vibes">${ic('vibes')}Back to Vibes</button></div>`
+    ${any ? `<div class="banner" role="status">${ic('screen')}<p><b>Screen mirror is on ${esc(mirNames())}.</b> Calm, Fun, Music and looks play there again once it's off.${mirDark() ? `<p class="foot" role="status" style="margin:6px 0 0">${ic('info')} This app blocks full-screen capture. Press Esc, then Fn + F11 in Chrome for full screen.</span>` : ''}</p><button class="k44 tinted" data-act="back-vibes">${ic('vibes')}Back to Vibes</button></div>`
       : other ? `<div class="banner" role="status">${ic('flame')}<p><b>${esc(other)} is on the lights.</b> Mirror my screen turns it off and shows your screen instead.</p><button class="k44 tinted" data-act="back-vibes">${ic('vibes')}Back to Vibes</button></div>` : ''}
     <div class="mirduo"><div class="stagecard mprev"><canvas id="mirPrev" role="img" aria-label="What's on your screen: a small live picture of ${esc(sc.name.toLowerCase())}"></canvas><p class="mpwait" id="mirWait"${mpOk ? ' hidden' : ''}>${MP.err ? MP_ERR : MP_WAIT}</p>
       <div class="cap"><div class="grow"><div class="ttl">What's on your screen</div><div class="sub">${esc(sc.name)}${mir ? '' : ' · before you start'}</div></div></div></div>
@@ -6980,11 +7429,11 @@ function mpPaint() {
   if (wt) { wt.hidden = ok; const t = MP.err ? MP_ERR : MP_WAIT; if (wt.textContent !== t) wt.textContent = t; }
   const W = c.clientWidth || 320, H = c.clientHeight || 180, dpr = Math.min(2, devicePixelRatio || 1);
   if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
-  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#050407'; g.fillRect(0, 0, W, H);
+  const g = c.getContext('2d'), day = picDay(c); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = day ? '#fff' : '#050407'; g.fillRect(0, 0, W, H);
   if (!ok) return;
   const o = MP.off || (MP.off = document.createElement('canvas')); o.width = j.w; o.height = j.h;
   const og = o.getContext('2d'), im = og.createImageData(j.w, j.h), px = im.data;
-  for (let i = 0; i < j.rgb.length; i++) { const n = parseInt(j.rgb[i], 16) || 0; px[i * 4] = n >> 16; px[i * 4 + 1] = (n >> 8) & 255; px[i * 4 + 2] = n & 255; px[i * 4 + 3] = 255; }
+  for (let i = 0; i < j.rgb.length; i++) { let n = parseInt(j.rgb[i], 16) || 0; if (day) { const q = picLit(n >> 16, (n >> 8) & 255, n & 255); n = (q[0] << 16) | (q[1] << 8) | q[2]; } px[i * 4] = n >> 16; px[i * 4 + 1] = (n >> 8) & 255; px[i * 4 + 2] = n & 255; px[i * 4 + 3] = 255; }
   og.putImageData(im, 0, 0);
   const s = Math.min(W / j.w, H / j.h), dw = j.w * s, dh = j.h * s; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(o, (W - dw) / 2, (H - dh) / 2, dw, dh);
 }
@@ -7052,6 +7501,18 @@ const SP_BD = {
     timeOf: () => true, favText: x => x.name + (x.rec ? ' (' + x.rec + ')' : ''),
     row: r => `<tr class="${r.fav ? 'fv' : ''}${r.main ? ' ld' : ''}"><td class="p">${r.main ? 'Main' : esc(String(r.wc || '').replace(/weight/i, '').slice(0, 6) || '–')}</td><td style="white-space:normal">${spUfSide(r.red, r.state, 'rc')}<br>${spUfSide(r.blue, r.state, 'bc')}</td><td class="n c2">${r.state === 'in' ? '<span class="sp-pill live">' + esc(r.res) + '</span>' : r.state === 'pre' ? esc(spT(r.start)) : esc(r.res)}</td></tr>`},
 };
+// 📅 Nov 27 2026 (Graham: "when the live sports feed is loading, it keeps bringing up the same NASCAR O'Reilly race from a while ago, and I don't know why. It's just random.")
+// Why: off season ESPN's racing scoreboard still hands back the LAST race (state 'post', Miami, Nov 7), the saved series is the O'Reilly Series, and with no next race
+// on the calendar the engine keeps that race as the board. /api/feeds answers fast and /api/score/now slowly, so while Live now waited it showed only that old "Final".
+// Now: a finished golf or racing event older than a day reads "Last race: <name>, <date>" on its board and stays out of Live now, and Live now says Loading... until its list is in.
+const SP_OLDCHK = {golf: 'Last event', nascar: 'Last race'};
+function spBdWhen(k, f) {                                    // when the shown event started: the engine sends it (feed_boards info() start / last.start, Nov 27 ~17:57)
+  return f.start || (f.last && f.last.start) || 0;
+}
+// finished and more than a day old (date unknown: finished with no next event, which only happens off season or on the day after a finale)
+const spBdOld = (k, f) => { if (SP_OLDCHK[k] && f && f.last && !f.live) return true;   // the engine marks a finish over 36 h old
+  if (!SP_OLDCHK[k] || !f || f.state !== 'post' || f.view === 'next' || f.live) return false;
+  const t = spBdWhen(k, f); return t ? Date.now() / 1000 - t > 24 * 3600 : !f.next; };
 const spBdLeaders = (k, f) => (f.rows || []).slice(0, 5).map(r => k === 'golf' ? `${r.pos}  ${r.name}  ${r.score || ''}` : k === 'nascar' ? `${r.pos}  #${r.num || '–'} ${r.name}` :
   k === 'tennis' ? `${r.a.name} ${r.a.sets || ''} vs ${r.b.name} ${r.b.sets || ''}` : `${r.red.name} vs ${r.blue.name}${r.res ? ' · ' + r.res : ''}`);
 
@@ -7110,7 +7571,7 @@ const spFanSet = v => { S.spFan = v; store.set('gb2_sp_fan', v); };
 /* Live now + tonight's list */
 function spGames() {
   const fs = ((S.fd || {}).feeds) || {}, now = Date.now() / 1000, out = [];
-  Object.keys(SP_BD).forEach(k => { const f = fs[k]; if (!f) return; let st = '';
+  Object.keys(SP_BD).forEach(k => { const f = fs[k]; if (!f || spBdOld(k, f)) return; let st = '';   // Nov 27: no weeks-old race in Live now
     if (f.live || (f.state === 'in' && f.view !== 'next')) st = 'in';
     else if (f.view === 'next' && f.next && f.next.start && f.next.start - now < 3 * 3600 && f.next.start > now - 600) st = 'pre';
     else if (f.state === 'post' && f.view !== 'next' && f.event) st = 'post';
@@ -7307,9 +7768,11 @@ function spF1() {
 }
 function spBoardPanel(k, viaFan) {
   const C = SP_BD[k], fd = S.fd || {}, f = (fd.feeds || {})[k] || {loading: true}, on = fd.mode === k, nx = f.next;
-  const ev = f.view === 'next' && nx ? 'Next: ' + nx.name : f.event || (f.loading ? 'Loading...' : f.err ? 'No data yet' : 'Nothing on right now');
+  const old = spBdOld(k, f), ow = old ? spBdWhen(k, f) : 0;   // Nov 27: a weeks-old race is the last race, not the current one
+  const ev = old ? SP_OLDCHK[k] + ': ' + (f.event || '') + (ow ? ', ' + spDay(ow) : '') : f.view === 'next' && nx ? 'Next: ' + nx.name : f.event || (f.loading ? 'Loading...' : f.err ? 'No data yet' : 'Nothing on right now');
   let st = (f.state === 'in' ? '<span class="sp-pill live">Live</span>' : f.state === 'post' ? '<span class="sp-pill fin">Final</span>' : f.state === 'pre' ? '<span class="sp-pill">Upcoming</span>' : '') + C.status(f);
   if (f.view === 'next' && nx) st = '<span class="sp-pill">Up next</span><span>Starts ' + esc(spDay(nx.start, C.timeOf(nx))) + '</span>';
+  if (old) st = nx ? '<span class="sp-pill">Up next</span><span>' + esc('Next: ' + nx.name + (nx.start ? ', ' + spDay(nx.start, C.timeOf(nx)) : '')) + '</span>' : '<span>Nothing on right now</span>';
   const show = f.view === 'next' ? [] : (f.rows || []).slice();
   if (f.fav_row && show.length && !show.some(r => r.fav)) show.push(Object.assign({gap: true}, f.fav_row));
   const tb = show.length ? show.map((r, i) => C.row(r, i)).join('') : `<tr><td colspan="4" class="sp-empty">${f.view === 'next' ? 'The board fills in when it starts.' : f.loading ? 'Loading...' : 'No leaderboard right now.'}</td></tr>`;
@@ -7328,13 +7791,13 @@ function spBoardPanel(k, viaFan) {
 }
 function spLiveNow() {
   const LN = S.ln, gs = spGames(), live = gs.filter(g => g.state === 'in').length, loading = !LN || LN.loading;
-  const rows = gs.map(g => { const on = spLive(g), pre = g.state === 'pre', pin = spTnHas(g), nb = g.kind === 'board' || g.kind === 'f1';
+  const rows = loading ? '' : gs.map(g => { const on = spLive(g), pre = g.state === 'pre', pin = spTnHas(g), nb = g.kind === 'board' || g.kind === 'f1';   // Nov 27: nothing until the list is in
     const mu = nb ? esc(g.title) : `<span style="color:${spTxt(g.away.color)}">${esc(g.away.abbr)}</span>${pre ? '<i>at</i>' : `<i>${esc(g.away.score)}–${esc(g.home.score)}</i>`}<span style="color:${spTxt(g.home.color)}">${esc(g.home.abbr)}</span>`;
     return `<div class="sp-ln${on ? ' on' : ''}" style="--lc:${spLnCol(g)}"><button class="sp-lnm" data-sp="ln-open" data-key="${esc(g.key)}"><span class="lg">${nb ? ic('flag') : ''}${esc(g.kind === 'f1' ? 'F1' : String(g.league || '').toUpperCase())}</span><span class="mu">${mu}</span><span class="st${g.state === 'in' ? ' live' : ''}">${g.state === 'in' ? '<span class="sp-dot"></span>' : ''}${esc(spLnStatus(g))}</span></button>
       <button class="k44 icon44 ${pin ? 'on' : 'tinted'}" data-sp="tn-pin" data-key="${esc(g.key)}" aria-pressed="${pin}" aria-label="${pin ? 'On tonight\'s list, tap to take it off' : 'Add to tonight\'s list'}">${ic('pin')}</button>
       <button class="k44 ${on ? 'on' : 'tinted'}" data-sp="ln-go" data-key="${esc(g.key)}">${on ? 'On wall' : 'Go live'}</button></div>`; }).join('');
-  return `<div class="sect"><div class="sect-h">Live now · ${live ? live + ' live' : gs.length ? 'nothing live' : loading ? 'loading' : 'nothing on'}</div>
-    <div class="group"><div class="sp-lnl" data-keep="lnl">${rows || `<p class="empty" style="padding:14px 16px">${loading ? 'Looking for games...' : 'No games on right now. Games show up here a few hours before they start.'}</p>`}</div></div>
+  return `<div class="sect"><div class="sect-h">Live now · ${loading ? 'loading' : live ? live + ' live' : gs.length ? 'nothing live' : 'nothing on'}</div>
+    <div class="group"><div class="sp-lnl" data-keep="lnl">${rows || `<p class="empty" style="padding:14px 16px">${loading ? 'Loading...' : 'No games on right now. Games show up here a few hours before they start.'}</p>`}</div></div>
     <p class="foot">Every game on right now in the big leagues (plus your teams'), F1, golf, racing, tennis and UFC. Tap a game for details. Go live puts its scoreboard on the wall.</p></div>`;
 }
 function spTonight() {
@@ -8007,9 +8470,9 @@ function txLgDraw(cv, rgb, LW, H, VW, ox) {                    // the bulbs as g
   const dpr = Math.min(2, window.devicePixelRatio || 1), pw = Math.round(cssW * dpr), ph = Math.round(cssH * dpr);
   if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; cv.style.width = cssW + 'px'; cv.style.height = cssH + 'px'; }
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.fillStyle = '#05040a'; g.fillRect(0, 0, cssW, cssH);
+  const day = picDay(cv); g.fillStyle = day ? '#fff' : '#05040a'; g.fillRect(0, 0, cssW, cssH);
   const r = st * 0.42, at = (x, y) => { const c = ox + x - (LW > VW ? VW : 0); if (!rgb || c < 0 || c >= LW) return null; const i = (y * LW + c) * 3; return rgb[i] + rgb[i + 1] + rgb[i + 2] > 6 ? [rgb[i], rgb[i + 1], rgb[i + 2]] : null; };
-  for (let y = 0; y < H; y++) for (let x = 0; x < VW; x++) { if (at(x, y)) continue; g.fillStyle = '#16121f'; g.beginPath(); g.arc(x * st + st / 2, y * st + st / 2, r * 0.55, 0, 6.283); g.fill(); }
+  for (let y = 0; y < H; y++) for (let x = 0; x < VW; x++) { if (at(x, y)) continue; g.fillStyle = day ? picOff() : '#16121f'; g.beginPath(); g.arc(x * st + st / 2, y * st + st / 2, r * 0.55, 0, 6.283); g.fill(); }
   if (!rgb) return;
   g.globalCompositeOperation = 'lighter';
   for (let y = 0; y < H; y++) for (let x = 0; x < VW; x++) { const c = at(x, y); if (!c) continue; const [R, G, B] = c;
@@ -8017,7 +8480,7 @@ function txLgDraw(cv, rgb, LW, H, VW, ox) {                    // the bulbs as g
     gr.addColorStop(0, `rgba(${R},${G},${B},0.42)`); gr.addColorStop(1, `rgba(${R},${G},${B},0)`); g.fillStyle = gr; g.fillRect(px - st * 1.2, py - st * 1.2, st * 2.4, st * 2.4); }
   g.globalCompositeOperation = 'source-over';
   for (let y = 0; y < H; y++) for (let x = 0; x < VW; x++) { const c = at(x, y); if (!c) continue; const [R, G, B] = c, px = x * st + st / 2, py = y * st + st / 2;
-    g.fillStyle = `rgb(${R},${G},${B})`; g.beginPath(); g.arc(px, py, r, 0, 6.283); g.fill();
+    g.fillStyle = `rgb(${R},${G},${B})`; g.beginPath(); g.arc(px, py, r, 0, 6.283); g.fill(); if (day) picRing(g, R, G, B);
     g.fillStyle = `rgba(255,255,255,${0.18 * Math.max(R, G, B) / 255})`; g.beginPath(); g.arc(px - r * 0.2, py - r * 0.25, r * 0.4, 0, 6.283); g.fill(); }
 }
 function txLgAnim() {                                          // a wide logo scrolls in the preview too (6 bulbs a second, like the wall)
@@ -8347,14 +8810,14 @@ function sgDraw() {
   const st = $('#sgStage'), w = P.w, h = P.h; if (!st || !st.clientWidth) return;
   const cell = SG.cell = Math.max(6, Math.min(28, Math.floor((st.clientWidth - 18) / SG.W), Math.floor(innerHeight * 0.6 / h)));   // the wall fills the box; a scroll strip runs on to the right
   const dpr = devicePixelRatio || 1; cv.width = w * cell * dpr; cv.height = h * cell * dpr; cv.style.width = w * cell + 'px'; cv.style.height = h * cell + 'px';
-  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = '#05040a'; x.fillRect(0, 0, w * cell, h * cell);
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); const day = picDay(cv); x.fillStyle = day ? '#fff' : '#05040a'; x.fillRect(0, 0, w * cell, h * cell);
   const r = cell * 0.42;
   for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
     const i = yy * w + xx, a = P.a[i], real = !SG.OCC || xx >= SG.W || SG.OCC[yy * SG.W + xx];   // a spot with no bulb: a faint ring only
     x.beginPath(); x.arc(xx * cell + cell / 2, yy * cell + cell / 2, r, 0, 7);
     if (a > 0.02 && real) { const c = [0, 1, 2].map(k => Math.round(Math.min(1, P.rgb[i * 3 + k] / Math.max(a, 1e-3)) * 255)); x.fillStyle = `rgb(${c})`; x.globalAlpha = Math.max(0.35, a); x.fill(); x.globalAlpha = 1; }
-    else if (real) { x.fillStyle = '#1a1030'; x.fill(); }
-    else { x.strokeStyle = '#2a1a44'; x.lineWidth = 1; x.stroke(); }
+    else if (real) { x.fillStyle = day ? picOff() : '#1a1030'; x.fill(); }
+    else { x.strokeStyle = day ? '#e2deea' : '#2a1a44'; x.lineWidth = 1; x.stroke(); }
   }
   if (w > SG.W) { x.strokeStyle = '#33d6ff'; x.lineWidth = 2; x.setLineDash([6, 4]); x.strokeRect(1, 1, SG.W * cell - 2, h * cell - 2); x.setLineDash([]); }   // the wall's window
   const b = SG.BOX[SG.SEL];
@@ -8416,7 +8879,7 @@ function sgDrawArt() {
   const it = ART.item, box = cv.parentElement.clientWidth - 12; if (box <= 0) return;
   const cl = Math.max(4, Math.min(16, Math.floor(box / it.w))), cw = it.w * cl, ch = it.h * cl, dpr = devicePixelRatio || 1;
   cv.width = cw * dpr; cv.height = ch * dpr; cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
-  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = '#05040a'; x.fillRect(0, 0, cw, ch);
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = picDay(cv) ? '#fff' : '#05040a'; x.fillRect(0, 0, cw, ch);
   x.globalAlpha = 0.4; x.drawImage(SG.IMG, ...sgGeo(cw, ch)); x.globalAlpha = 1;   // the source, faint, under its bulbs
   for (let yy = 0; yy < it.h; yy++) for (let xx = 0; xx < it.w; xx++) {
     const i = yy * it.w + xx; x.beginPath(); x.arc(xx * cl + cl / 2, yy * cl + cl / 2, cl * 0.4, 0, 7);
@@ -8655,6 +9118,90 @@ function txInput(t) {
 
 /* ---------- LOOKS ---------- */
 const CATNAME = {fire:'Fireplace & screen', nature:'Nature', trippy:'Trippy', geometric:'Geometric', sparkle:'Sparkle', calm:'Calm', party:'Party', bold:'Bold', worlds:'Worlds', holidays:'Holidays', tree:'Tree'};
+/* ---------- ALL EFFECTS (Nov 27, Graham: "We don't want to lose any effects... If we're saying that there's 400 patterns, why don't I
+   see all of these patterns? Why don't I see the ability to just view them all?"). One Looks category with every effect GlowBop has,
+   one tile per effect class, A to Z: every vibes group (holidays and tree too, GET /api/light .vibes), the classics, the music show's
+   effects (GET /api/catalog .effects) and the holiday effects (.holidays[].fx). A vibe or a classic plays as a Calm look with its engine
+   picture, the same {vibe} / {scene, vibe} body on /api/light as every other Looks tile (rooms, Hold, Layer, Try work as before). Every
+   other effect is not a vibe (lightrooms.py plays only vibefx.VIBE_IDS, and lookpics.py draws only those), so it pins into the music
+   show like DJ > Show's Pin: POST /api/control {lock_effect: <class>} with the room's group (postControl), the room switched to the show
+   first like a Show look; tapping it again, or the banner's Let go, sends {lock_effect: null}. It wears a swatch of its group's colours. ---------- */
+const AF_GRP = [['calm', 'Calm'], ['party', 'Party'], ['bold', 'Bold'], ['worlds', 'Worlds'], ['nature', 'Nature'], ['trippy', 'Trippy'], ['geometric', 'Geometric'],
+  ['sparkle', 'Sparkle'], ['holidays', 'Holidays'], ['tree', 'Tree'], ['classics', 'Classics'], ['other', 'Other']];
+const AF_SW = {calm: ['#2ee6c8', '#6677ff', '#33d6ff'], party: ['#ff3d9a', '#9b3dff', '#33d6ff'], bold: ['#ff4d6d', '#ff7a3d', '#ffd23d'], worlds: ['#33d6ff', '#2ee6c8', '#b6ff3d'],
+  nature: ['#2ee6c8', '#33d6ff', '#b6ff3d'], trippy: ['#9b3dff', '#ff3d9a', '#ffb23d'], geometric: ['#6677ff', '#33d6ff', '#cc99ff'], sparkle: ['#ffd23d', '#cc99ff', '#33d6ff'],
+  holidays: ['#ff4d6d', '#ffd23d', '#3ce08a'], tree: ['#3ce08a', '#b6ff3d', '#ffd23d'], classics: ['#ff3d9a', '#ffb23d', '#33d6ff'], other: ['#ff3d9a', '#9b3dff', '#ff9a3d']};
+const AF_EN = {low: ['#6677ff', '#2ee6c8', '#cc99ff'], mid: ['#ff3d9a', '#9b3dff', '#33d6ff'], high: ['#ff4d6d', '#ff3d9a', '#ffd23d']};   // Other: by the effect's energy
+const afHash = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
+// FreePartyWobbleGrid -> Free party wobble grid, ClubVUWall -> Club VU wall
+const afWords = n => String(n).replace(/_/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').split(' ').filter(Boolean)
+  .map((w, i) => i && /^[A-Z][a-z]/.test(w) ? w.toLowerCase() : w).join(' ');
+const afGrad = b => { const h = afHash(b.k || ''), p = (b.g === 'other' && AF_EN[b.en]) || AF_SW[b.g] || AF_SW.other, r = h % 3, c = [p[r], p[(r + 1) % 3], p[(r + 2) % 3]];
+  return `linear-gradient(${100 + h % 140}deg,${c[0]},${c[1]} 55%,${c[2]})`; };
+function afArt(b) { return `<span class="art af-sw" style="background-image:${afGrad(b)}"><i class="af-b">${ic('music')}</i></span>`; }
+/* fx pictures (Nov 27, engine live 16:31): lookpics.py now draws any effect class by name, key fx~<Class>~ (kk('fx', <Class>), no
+   direction), on the same /api/light/pics and /ui/pics/<shape>/<key>.png. The swatch stays as the placeholder (the 'fx' scene has no
+   theme colours for grad()); the lazy <img> covers it once drawn (picWatch / picFill, like every look card); a missing one leaves the swatch. */
+function afPicArt(shape, b) {
+  const key = kk('fx', b.k), mk = `<i class="af-b">${ic('music')}</i>`, ph = `<span class="art af-sw" style="background-image:${esc(afGrad(b))}"`;
+  if (READY[shape] && READY[shape].has(key)) return `${ph}>${mk}${picImg(picUrl(shape, key))}</span>`;
+  return `${ph} data-pk="${esc(shape + '|' + key)}">${mk}</span>`;
+}
+const AF = {d: null, c: null, s: '', list: []};
+function afList(scene) {
+  if (AF.d === S.data && AF.c === S.catalog && AF.s === scene) return AF.list;
+  const D = S.data || {}, C = S.catalog || {}, seen = new Map(), hol = {};
+  const add = (k, it) => { if (!k || seen.has(k)) return; it.cat = 'all'; it.k = k; it.s = (it.name + ' ' + k + ' ' + it.sub).toLowerCase(); seen.set(k, it); };
+  Object.values(C.holidays || {}).forEach(h => (h.fx || []).forEach(f => { if (f && f.name && !hol[f.name]) hol[f.name] = h.name || 'Holiday'; }));
+  Object.entries(D.vibes || {}).forEach(([g, arr]) => (arr || []).forEach(v => add(v.id, {grp: g, name: v.name || afWords(v.id), sub: g === 'holidays' && hol[v.id] ? hol[v.id] : CATNAME[g] || afWords(g), b: {vibe: v.id}, pic: {scene, vibe: v.id}})));
+  allClassics().forEach(c => add(c.vibe, {grp: 'classics', name: c.name, sub: 'Classic', b: {scene: c.scene, vibe: c.vibe}, pic: {scene: c.scene, vibe: c.vibe}}));
+  const E = C.effects || {};
+  Object.keys(E).forEach(k => { const g = hol[k] ? 'holidays' : 'other', en = (E[k] || {}).energy;
+    add(k, {grp: g, name: afWords(k), sub: hol[k] || 'Show effect', b: {fx: k}, pic: {sw: 1, scene: 'fx', vibe: k, k, g, en}}); });
+  Object.keys(hol).forEach(k => add(k, {grp: 'holidays', name: afWords(k), sub: hol[k], b: {fx: k}, pic: {sw: 1, scene: 'fx', vibe: k, k, g: 'holidays'}}));
+  const list = [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, {sensitivity: 'base'}) || a.k.localeCompare(b.k));
+  Object.assign(AF, {d: S.data, c: S.catalog, s: scene, list}); return list;
+}
+// the tiles on screen: one place for the page, a tap, Try and Quick, so their numbers always match. A search finds every look and every
+// effect (an effect that is already a tile in another category shows once).
+function lookShown(out) {
+  const q = S.q.trim().toLowerCase();
+  if (q) { const have = new Set(out.filter(x => x.cat !== 'all' && x.b.vibe).map(x => x.b.vibe));
+    return out.filter(x => (x.cat !== 'all' || !have.has(x.k)) && (x.s || x.name.toLowerCase()).includes(q)); }
+  if (S.cat === 'all' && S.afg) return out.filter(x => x.cat === 'all' && x.grp === S.afg);
+  return out.filter(x => x.cat === S.cat);
+}
+const afPinned = () => !!S.afPin && (grpSel() ? true : (S.status || {}).locked === S.afPin);
+const afNameOf = k => (AF.list.find(x => x.k === k) || {}).name || afWords(k);
+function afChips(out) {
+  const n = {}; let all = 0; out.forEach(x => { if (x.cat === 'all') { n[x.grp] = (n[x.grp] || 0) + 1; all++; } });
+  const cur = S.afg || '';
+  return `<div class="cats af-cats" role="radiogroup" aria-label="Effect group">${[['', 'All', all]].concat(AF_GRP.filter(([k]) => n[k]).map(([k, nm]) => [k, nm, n[k]])).map(([k, nm, c]) => `<button class="k36 chip ${cur === k ? 'on' : ''}" role="radio" aria-checked="${cur === k}" data-afg="${k}">${esc(nm)} · ${c}</button>`).join('')}</div>`;
+}
+function afHint() {
+  if (S.layering) return 'Tap a tile without the music mark to play it on top of what plays now.';
+  return `Every effect, A to Z. Tap one to play it on ${esc(roomLabel())}. A tile with the music mark joins the music show and stays on until you tap it again or let go.${S.catalog ? '' : ' Loading the music show effects...'}`;
+}
+const afBanner = () => `<div class="banner">${ic('pin')}<p><b>${esc(afNameOf(S.afPin))} is pinned on ${esc(roomLabel())}.</b> Tap another effect to swap it.</p><button class="k44 tinted" data-act="af-unpin">Let go</button></div>`;
+function afFree(quiet) {   // takes our pinned effect off (the show's pinned look, if any, stays)
+  if (!S.afPin) return; const n = S.afPin; S.afPin = '';
+  if (S.myHold === n) { S.myHold = ''; store.set('gb2_myhold', ''); }
+  if (S.status && S.status.locked === n) S.status.locked = null;
+  postControl({lock_effect: null}).then(() => loadStatus());
+  if (!quiet) toast('Let go of ' + afNameOf(n)); if (S.screen === 'looks') render();
+}
+function afPin(it) {
+  const n = it && it.b && it.b.fx; if (!n) return;
+  if (afPinned() && S.afPin === n) { afFree(); return; }   // tap it again: let go
+  if (isHeld() && !afPinned()) { holdBlock(); return; }
+  if (S.trying) tryEnd(true);
+  if (takeover()) backToShow(true);
+  each(r => { if (r.on && r.mode === 'show') return; const wake = !r.on; r.on = true; r.mode = 'show'; postLight(Object.assign({room: r.id}, wake ? {on: true} : {}, {mode: 'show'})); });
+  const where = roomLabel();
+  postControl({lock_effect: n}).then(j => { if (!j || j.error) { toast(j && j.error ? 'Problem: ' + j.error : 'Not connected to GlowBop'); return; }
+    S.afPin = n; S.myHold = n; store.set('gb2_myhold', n); if (S.status && !grpSel()) S.status.locked = n;   // shows as Hold on Vibes, never as a stuck lock
+    toast(`${it.name} on ${where}. It stays until you let go.`); if (S.screen === 'looks') render(); setTimeout(loadStatus, 900); });
+}
 function lookList() {
   const r = first(), shape = allSel() ? 'wall' : shapeOf(r), scene = r.scene || (scenes()[0] || {}).id, out = [];
   ((S.data && S.data.favs) || []).forEach((f, i) => out.push({cat: 'mine', name: f.name || lookFromFav(f), b: {fav: i}, pic: f}));
@@ -8664,24 +9211,29 @@ function lookList() {
   // Holidays live on the Holiday & tree page now (Graham, Nov 25), not in Looks
   Object.entries((S.data && S.data.vibes) || {}).filter(([c]) => c !== 'holidays').forEach(([c, arr]) => arr.forEach(v => out.push({cat: c, name: v.name, b: {vibe: v.id}, pic: {scene, vibe: v.id}})));
   allClassics().forEach(c => out.push({cat: 'classics', name: c.name, b: {scene: c.scene, vibe: c.vibe}, pic: {scene: c.scene, vibe: c.vibe}}));
+  afList(scene).forEach(x => out.push(x));   // All effects (Nov 27)
   return {out, shape};
 }
 function renderLooks() {
   if (!S.data) return S.err ? '' : '<p class="empty">Loading looks...</p>';
   const {out, shape} = lookList(), r = first(), now = takeover() || lookName(r), q = S.q.trim().toLowerCase();
-  const cats = [['mine','Favourites'], ...(madeFor(shape).length ? [['made','Made for your ' + shape]] : []), ['show', 'Show looks'], ['fire', CATNAME.fire], ...Object.keys(S.data.vibes || {}).filter(c => c !== 'holidays').map(c => [c, CATNAME[c] || c]), ['classics','Classics']];
+  const afN = out.filter(x => x.cat === 'all').length;   // All effects (Nov 27): right after Favourites
+  if ((S.cat === 'all' || q) && !S.catalog) slkLoad();
+  const cats = [['mine','Favourites'], ['all', 'All effects · ' + afN], ...(madeFor(shape).length ? [['made','Made for your ' + shape]] : []), ['show', 'Show looks'], ['fire', CATNAME.fire], ...Object.keys(S.data.vibes || {}).filter(c => c !== 'holidays').map(c => [c, CATNAME[c] || c]), ['classics','Classics']];
   const has = c => out.some(x => x.cat === c);
   if (!S.cat || !cats.some(c => c[0] === S.cat)) S.cat = (cats.find(c => has(c[0])) || cats[0])[0];
-  const list = q ? out.filter(x => x.name.toLowerCase().includes(q)) : out.filter(x => x.cat === S.cat);
+  const list = lookShown(out);
   const shown = list.slice(0, S.show);
-  return `${isHeld() ? `<div class="banner">${ic('lock')}<p><b>Hold is on.</b> Playing a new look waits until you let go.</p><button class="k44 tinted" data-act="hold">Let go</button></div>` : ''}
-  <label class="searchf">${ic('search')}<span class="vh">Search looks</span><input type="search" id="lq" placeholder="Search ${out.length} looks" value="${esc(S.q)}" autocomplete="off"></label>
+  return `${afPinned() ? afBanner() : isHeld() ? `<div class="banner">${ic('lock')}<p><b>Hold is on.</b> Playing a new look waits until you let go.</p><button class="k44 tinted" data-act="hold">Let go</button></div>` : ''}
+  <label class="searchf">${ic('search')}<span class="vh">Search looks</span><input type="search" id="lq" placeholder="${S.cat === 'all' && !q ? 'Search all ' + afN + ' effects' : 'Search ' + (out.length - afN) + ' looks and every effect'}" value="${esc(S.q)}" autocomplete="off"></label>
   ${q ? '' : `<div class="cats" role="radiogroup" aria-label="Category">${cats.map(([c, n]) => `<button class="k36 chip ${S.cat === c ? 'on' : ''}" role="radio" aria-checked="${S.cat === c}" data-cat="${c}">${esc(n)}</button>`).join('')}</div>`}
-  <p class="hint">${!q && S.cat === 'show' ? 'Tap a look to pin it on ' + esc(roomLabel()) + '. The music show keeps dancing to the beat in that look.' : S.layering ? 'Tap a look to play it on top of what plays now.' : S.lkEdit ? 'Quick pins a look to your Quick row on Vibes. Remove takes a favourite out.' : 'Tap a look to play it on ' + esc(roomLabel()) + '.'}</p>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px"><button class="k44 tinted holdable" data-act="surprise"${holdAttr()}>${ic('dice')}Surprise</button><button class="k44 tinted" data-dz="createvibe">${ic('plus')}Create my vibe</button>${layerKey()}<button class="k44 tinted" data-act="lk-edit" aria-pressed="${!!S.lkEdit}">${ic(S.lkEdit ? 'check' : 'edit')}${S.lkEdit ? 'Done' : 'Edit'}</button></div>
+  ${!q && S.cat === 'all' ? afChips(out) : ''}
+  <p class="hint">${!q && S.cat === 'all' ? afHint() : !q && S.cat === 'show' ? 'Tap a look to pin it on ' + esc(roomLabel()) + '. The music show keeps dancing to the beat in that look.' : S.layering ? 'Tap a look to play it on top of what plays now.' : S.lkEdit ? 'Quick pins a look to your Quick row on Vibes. Remove takes a favourite out.' : 'Tap a look to play it on ' + esc(roomLabel()) + '.'}</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px"><button class="k44 tinted holdable" data-act="surprise"${holdAttr()}>${ic('dice')}Surprise</button>${playAllKey('k44')}<button class="k44 tinted" data-dz="createvibe">${ic('plus')}Create my vibe</button>${layerKey()}<button class="k44 tinted" data-act="lk-edit" aria-pressed="${!!S.lkEdit}">${ic(S.lkEdit ? 'check' : 'edit')}${S.lkEdit ? 'Done' : 'Edit'}</button></div>
   ${!q && S.cat === 'fire' ? `<div class="group mirjump">${mirRow(mirAny())}</div>` : ''}
-  ${!q && S.cat === 'show' ? slkHTML() : ''}<div class="grid"${(!q && S.cat === 'show') || (q && !list.length && slkFind(q).length) ? ' hidden' : ''}>${shown.map((x, i) => `<div class="lt ${x.name === now ? 'playing' : ''}"><button class="pl holdable" data-pick="look:${list.indexOf(x)}"${holdAttr()}><span class="art" style="background-image:${esc(picBG(shape, x.pic))}"></span><span class="nm">${esc(x.name)}</span><span class="sub">${x.name === now ? 'Playing' : hasNoShuffle() && x.b.vibe && (S.data.noshuffle || []).includes(x.b.vibe) ? 'Not in shuffle' : esc(x.cat === 'mine' ? 'Favourite' : x.cat === 'made' ? 'Made for your ' + shape : CATNAME[x.cat] || 'Classic')}</span></button>${S.lkEdit ? lkKeys(x, list.indexOf(x)) : ''}</div>`).join('') || `<p class="empty">${S.cat === 'mine' && !q ? 'No favourites yet. On Vibes, tap the heart on the live picture to keep what is playing.' : 'No looks match.'}</p>`}</div>
-  ${list.length > shown.length ? `<div class="more-btn"><button class="k44 tinted" data-act="showmore">Show ${Math.min(60, list.length - shown.length)} more</button></div>` : ''}${q ? slkSearchHTML(q) : ''}`;
+  ${!q && S.cat === 'show' ? slkHTML() : ''}<div class="grid"${(!q && S.cat === 'show') || (q && !list.length && slkFind(q).length) ? ' hidden' : ''}>${shown.map(x => { const pl = x.b.fx ? afPinned() && S.afPin === x.b.fx : x.name === now, sub = pl ? (x.b.fx ? 'Pinned' : 'Playing') : x.cat === 'all' ? x.sub : hasNoShuffle() && x.b.vibe && (S.data.noshuffle || []).includes(x.b.vibe) ? 'Not in shuffle' : q ? (x.cat === 'mine' ? 'Favourite' : x.cat === 'made' ? 'Made for your ' + shape : CATNAME[x.cat] || 'Classic') : '';   // the category line only when searching
+    return `<div class="lt ${pl ? 'playing' : ''}"><button class="pl holdable" data-pick="look:${list.indexOf(x)}" title="${esc(x.name)}" aria-label="${esc(x.name + (sub ? ', ' + sub : ''))}"${pl ? ' aria-current="true"' : ''}${holdAttr()}>${picArt(shape, x.pic)}<span class="nm">${esc(x.name)}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</button>${S.lkEdit && !x.b.fx ? lkKeys(x, list.indexOf(x)) : ''}</div>`; }).join('') || `<p class="empty">${S.cat === 'mine' && !q ? 'No favourites yet. On Vibes, tap the heart on the live picture to keep what is playing.' : 'No looks match.'}</p>`}</div>
+  ${list.length > shown.length ? `<div class="more-btn"><button class="k44 tinted" data-act="showmore">Show ${Math.min(120, list.length - shown.length)} more</button></div>` : ''}${q ? slkSearchHTML(q) : ''}`;
 }
 
 /* ---------- SHOW LOOKS (Nov 26): every look in the music show's GET /api/catalog .looks, read fresh each time Looks opens and every
@@ -8710,7 +9262,7 @@ const slkKey = () => JSON.stringify([slkState(), inShow(), roomLabel(), isHeld()
 function slkTile(x, st, live) {
   const pin = !!st.pin && st.pin === x.name, now = !pin && live && st.look === x.name;
   const strip = x.colors.length ? x.colors.slice(0, 6).map(h => `<i style="background:#${esc(h)}"></i>`).join('') : `<i class="none">${ic('music')}</i>`;
-  return `<button class="slk no-fit holdable${pin ? ' on' : now ? ' now' : ''}" data-slk="${esc(x.name)}" aria-pressed="${pin}"${holdAttr()}><span class="slk-sw" aria-hidden="true">${strip}</span><span class="nm">${esc(x.name)}</span><span class="sub">${pin ? ic('pin') + 'Pinned' : now ? ic('music') + 'Playing now' : 'Show look'}</span></button>`;
+  return `<button class="slk no-fit holdable${pin ? ' on' : now ? ' now' : ''}" data-slk="${esc(x.name)}" title="${esc(x.name)}" aria-pressed="${pin}"${holdAttr()}><span class="slk-sw" aria-hidden="true">${strip}</span><span class="nm">${esc(x.name)}</span><span class="sub">${pin ? ic('pin') + 'Pinned' : now ? ic('music') + 'Playing now' : 'Show look'}</span></button>`;
 }
 function slkHTML() {
   if (!S.catalog || !slkAt) slkLoad();
@@ -8732,13 +9284,22 @@ function slkMark(n, on) {   // shows the pick at once; the next /api/status conf
   if (S.screen === 'looks') render();
 }
 const slkSoon = () => setTimeout(async () => { await loadStatus(); if (S.screen === 'looks' && !busyUI() && !pressing()) render(); }, 900);
+/* Nov 27 (Graham: "people would even go into all effects and they would be like, I just want to play them all... make sure there's like a full random"):
+   Play all pins the engine's "Everything" show look (every effect at random on the beat, never in the normal shuffle; main session, Nov 27).
+   Tap again, or Back to Vibes, to let go. */
+const PLAY_ALL = 'Everything';
+const playAllOn = () => slkState().pin === PLAY_ALL;
+const playAllKey = kind => { const on = playAllOn();
+  return kind === 'ktile' ? `<button class="ktile holdable ${on ? 'on' : ''}" data-act="playall" aria-pressed="${on}"${holdAttr()}>${ic('shuffle')}<span>${on ? 'Playing all' : 'Play all'}</span></button>`
+    : `<button class="k44 ${on ? 'filled' : 'tinted'} holdable" data-act="playall" aria-pressed="${on}"${holdAttr()}>${ic('shuffle')}${on ? 'Playing all' : 'Play all'}</button>`; };
+function playAll() { if (playAllOn()) slkFree(); else slkPin(PLAY_ALL); }
 function slkPin(n) {
   if (!n || holdBlock()) return;
   if (S.trying) tryEnd(true);
   if (takeover()) backToShow(true);
   each(r => { if (r.on && r.mode === 'show') return; const wake = !r.on; r.on = true; r.mode = 'show'; postLight(Object.assign({room: r.id}, wake ? {on: true} : {}, {mode: 'show'})); });
   const where = roomLabel();
-  postControl({look: n, pin: true}).then(r => { if (!r || r.error) { toast(r && r.error ? 'Problem: ' + r.error : 'Not connected to GlowBop'); return; } toast(`${n} pinned on ${where}`); slkMark(n, true); slkSoon(); });
+  postControl({look: n, pin: true}).then(r => { if (!r || r.error) { toast(r && r.error ? 'Problem: ' + r.error : 'Not connected to GlowBop'); return; } toast(n === PLAY_ALL ? `Playing every effect at random on ${where}` : `${n} pinned on ${where}`); slkMark(n, true); slkSoon(); });
 }
 function slkFree() {
   if (holdBlock()) return;
@@ -12023,7 +12584,7 @@ window.GB.css(`
 let wzWF = [], wzWFT = 0;
 async function wzFrames() {   // from core.js lines 1001-1006 (frameLoop's polling): every group's live picture, while the editor is open
   clearTimeout(wzWFT); const el = document.getElementById('slPanel'); if (!el || el.hidden || document.hidden) { wzWFT = 0; return; }
-  try { const r = await (await fetch('/api/frames', {cache: 'no-store'})).json(); wzWF = r.groups || []; } catch (e) {}
+  try { const r = await (await fetch('/api/frames', {cache: 'no-store'})).json(); wzWF = ledFix(r.groups || []); } catch (e) {}
   wzWFT = setTimeout(wzFrames, 250);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wzFrames(); });
@@ -17901,7 +18462,7 @@ function render() {
     const keep = {}; document.querySelectorAll('#view [data-keep]').forEach(x => keep[x.dataset.keep] = x.scrollTop);
     const tl = $('#tiles'), sx = tl ? tl.scrollLeft : null, y = window.scrollY, nm = $('.now-main'), ny = nm ? nm.scrollTop : 0, ib = $('.insp'), iy = ib ? ib.scrollTop : 0;
     { const pageHTML = (S.screen === 'now' ? renderNow() : S.screen === 'looks' ? renderLooks() : S.screen === 'drive' ? renderDrive() : S.screen === 'dj' ? renderDJ() : S.screen === 'holiday' ? renderHoliday() : S.screen === 'lights' ? renderLights() : S.screen === 'games' ? renderGames() : S.screen === 'scenes' ? renderScenes() : S.screen === 'mirror' ? renderMirror() : S.screen === 'sports' ? renderSports() : S.screen === 'live' ? renderLive() : S.screen === 'text' ? renderText() : S.screen === 'prohome' ? renderProHome() : S.screen === 'override' ? renderOverride() : S.screen === 'shows' ? renderShows() : S.screen === 'loops' ? renderLoops() : S.screen === 'board' ? renderBoard() : S.screen === 'art' ? renderArt() : S.screen === 'house' ? renderHouse() : S.screen === 'stage' ? renderStage() : S.screen === 'debug' ? renderDebug() : renderMore());   // Graham, Nov 25: "all of the live walls have gone away": every show page keeps a live picture
-      v.innerHTML = err + (['dj', 'holiday', 'games', 'scenes', 'text', 'sports', 'live'].includes(S.screen) ? roomChips('rooms-top') : '') + (LIVE_PAGES.includes(S.screen) && !/class="live"/.test(pageHTML) ? livePicsHTML() : '') + pageHTML; }
+      v.innerHTML = err + (S.screen !== 'now' ? relKeyHTML() : '') + (['dj', 'holiday', 'games', 'scenes', 'text', 'sports', 'live'].includes(S.screen) ? roomChips('rooms-top') : '') + (LIVE_PAGES.includes(S.screen) && !/class="live"/.test(pageHTML) ? livePicsHTML() : '') + pageHTML; }
     Object.keys(keep).forEach(k => { const x = document.querySelector(`#view [data-keep="${k}"]`); if (x) x.scrollTop = keep[k]; });
     if (S.screen === 'sports') spAfter();
     if (S.screen === 'mirror') mpAfter();
@@ -17919,7 +18480,7 @@ function render() {
     const pt2 = $('.tile.playing'); if (pt2 && pt2.dataset.pick !== S.lastPlayTile) { S.lastPlayTile = pt2.dataset.pick; pt2.parentElement.scrollLeft = pt2.offsetLeft - pt2.parentElement.clientWidth / 2 + pt2.clientWidth / 2; }
   }
   if (renderedScreen !== S.screen && window.GB && GB.emit) GB.emit('page', S.screen);
-  renderedScreen = S.screen; applyFs();
+  renderedScreen = S.screen; applyFs(); picWatch();
   const sf = $('#setupFrame'); if (sf && !sf.dataset.hooked) { sf.dataset.hooked = '1'; const fix = () => { try { const d = sf.contentDocument; if (!d || d.getElementById('gb2setup')) return;
     const st = d.createElement('style'); st.id = 'gb2setup'; st.textContent = '#treePrevPanel,#treeLooksPanel,#pnav,#pmore,#gbTools,#aiFab,#hd,#rail{display:none!important}#con{grid-template-columns:minmax(0,1fr)!important}#main{grid-column:1 / -1!important}';
     (d.head || d.documentElement).appendChild(st); } catch (e) {}
@@ -18019,8 +18580,9 @@ document.addEventListener('click', e => {
   if (d.trans) { postDJ({transition: d.trans}, '/api/control').then(r => { if (r) { S.trans = d.trans; store.set('gb2_trans', d.trans); toast('Transition: ' + t.textContent.trim()); render(); } }); return; }
   if (d.lbv) { const x = +d.lbv, nm = (S.lbSheet || {}).name; LB.touched = true; lbSend(x).then(j => { if (j) { toast(nm + ' at ' + x + '%'); renderOver(); } }); return; }   // C14
   if (d.tvsel) { TV.sel = d.tvsel; store.set('gb2_treeview', d.tvsel); TV.sig = ''; TV.colSig = ''; renderedScreen = ''; render(); return; }   // C20
+  if (d.blp) { const p = BL.presets.find(x => x.key === d.blp); if (p) { BL.level = +p.level; BL.preset = p.key; } BL.ovr = false; blSet({preset: d.blp}); renderedScreen = ''; render(); renderOver(); return; }
   if (d.bri) { const v = +d.bri; postControl({brightness: v}); if (S.status) S.status.brightness = v; toast('Brightness ' + v + '%'); renderOver(); return; }
-  if (d.lkq != null) { const q0 = S.q.trim().toLowerCase(), it = lookList().out.filter(x => q0 ? x.name.toLowerCase().includes(q0) : x.cat === S.cat)[+d.lkq]; if (!it) return;
+  if (d.lkq != null) { const it = lookShown(lookList().out)[+d.lkq]; if (!it || it.b.fx) return;
     if (quickHas(it.name)) { S.quick = S.quick.filter(x => x.name !== it.name); toast(it.name + ' is off Quick'); }
     else { const b = 'fav' in it.b ? strip0(Object.assign({}, it.pic, {fav: null})) : it.b; S.quick = S.quick.concat({name: it.name, b, pic: it.pic}).slice(-24); toast(it.name + ' is on Quick. Find it on Vibes under Quick.'); }
     store.set('gb2_quick', S.quick); render(); return; }
@@ -18084,13 +18646,15 @@ document.addEventListener('click', e => {
   if (d.hzAdd) { postHearts({mix: (S.hearts || {}).active, add: {kind: 'effect', name: d.hzAdd, group_kind: S.hzKind}}, j => (j.existing ? 'Already in ' : 'Added to ') + (j.mix_name || 'my mix') + ': ' + d.hzName); return; }
   if (d.slk) { slkPin(d.slk); return; }
   if (d.slkfree) { slkFree(); return; }
-  if (d.cat === 'show') slkLoad(true);
-  if (d.cat) { S.cat = d.cat; S.show = 60; store.set('gb2_cat', d.cat); render(); return; }
+  if (d.afg != null) { S.afg = d.afg; S.show = 120; render(); return; }   // All effects: one group
+  if (d.cat === 'show' || (d.cat === 'all' && !S.catalog)) slkLoad(true);
+  if (d.cat) { S.cat = d.cat; S.show = 120; store.set('gb2_cat', d.cat); render(); return; }
   if (d.theme) { if (holdBlock()) return; each(r => { r.scene = d.theme; const wake = !r.on; r.on = true; postLight(Object.assign({room: r.id, scene: d.theme}, wake ? {on: true} : {})); }); render(); return; }
   if (d.mode) { setMode(d.mode); return; }
   if (d.pick) {
-    const [kind, i] = d.pick.split(':'); const it = kind === 'strip' ? stripItems()[+i] : lookList().out.filter(x => S.q ? x.name.toLowerCase().includes(S.q.trim().toLowerCase()) : x.cat === S.cat)[+i];
-    if (it) playLook(it.b, it.name); return;
+    const [kind, i] = d.pick.split(':'); const it = kind === 'strip' ? stripItems()[+i] : lookShown(lookList().out)[+i];
+    if (it && it.b.fx) { afPin(it); return; }   // All effects (Nov 27): a show effect pins like DJ > Show's Pin
+    if (it) { if (afPinned()) afFree(true); playLook(it.b, it.name); } return;
   }
   if (d.spdelay != null || d.spdelayto != null) { const SBd = S.sb || (S.sb = {}), cur = +SBd.delay || 0, v = Math.max(0, Math.min(120, d.spdelayto != null ? +d.spdelayto : cur + +d.spdelay));   // Graham: the Wall's score was 12 s ahead of ESPN
     SBd.delay = v; S.spEdit = Date.now(); spScore({action: 'delay', secs: v}).then(() => spSoon('score', 300)); renderedScreen = ''; render(); return; }
@@ -18207,10 +18771,13 @@ document.addEventListener('click', e => {
     case 'drv-reset': (async () => { clearTimeout(drvT); if (await postDrive({effect: S.drvEff, reset: true})) { toast('Back to the house table'); loadDrive(); } })(); break;
     case 'hold': setHold(!isHeld()); break;
     case 'surprise': surprise(); break;
+    case 'playall': playAll(); break;
     case 'power': if (anyOn()) { rooms().forEach(r => r.on = false); postLight({all_off: true}); toast('All lights off'); } else { rooms().forEach(r => { r.on = true; postLight({room: r.id, on: true}); }); toast('All lights on'); } render(); break;
     case 'meter': toast(noSound() ? 'No sound is reaching GlowBop.' : `Listening to ${(S.status && S.status.listening) || 'the laptop'}`); break;
     case 'retry': S.err = ''; loadLight(true); break;
-    case 'showmore': S.show += 60; render(); break;
+    case 'showmore': S.show += 120; render(); break;
+    case 'af-unpin': afFree(); break;
+    case 'af-open': S.cat = 'all'; S.afg = ''; S.q = ''; S.show = 120; store.set('gb2_cat', 'all'); go('looks'); break;   // DJ > Show: the same effects as pictures
     case 'save': (async () => { const r = first(); if (!r.id) return; if (await postLight({room: r.id, fav_add: true})) { sfxK('ok'); toast('Saved to Favourites'); loadLight(true); } })(); break;
     case 'learn': S.learn = true; renderedScreen = ''; render(); break;
     case 'learn-cancel': S.learn = false; renderedScreen = ''; render(); break;
@@ -18236,6 +18803,8 @@ document.addEventListener('input', e => {
   if (t.dataset.sl) {
     const id = t.dataset.sl, v = +t.value, min = +t.min, max = +t.max; t.style.setProperty('--p', (v - min) / (max - min) * 100 + '%');
     const o = t.parentElement.querySelector('output');
+    if (id === 'sl-bsteady') { o.textContent = v + '%'; BL.level = blStLv(v); clearTimeout(slT.bl); slT.bl = setTimeout(() => blSet({level: BL.level, override: true}), 250); }
+    if (id === 'sl-blevel') { o.textContent = blFmt(v); BL.level = v; clearTimeout(slT.bl); slT.bl = setTimeout(() => blSet(BL.ovr ? {level: v, override: true} : {level: v}), 250); }
     if (id === 'sl-bright') { o.textContent = v + '%'; each(r => r.bright = v); clearTimeout(slT.b); slT.b = setTimeout(() => each(r => postLight({room: r.id, bright: v})), 150); }
     if (id === 'sl-speed') { o.textContent = (v / 100).toFixed(2).replace(/0$/, '') + 'x'; each(r => r.speed = v / 100); clearTimeout(slT.s); slT.s = setTimeout(() => each(r => postLight({room: r.id, speed: v / 100})), 300); }
     if (id.startsWith('tp-')) { const k = id.slice(3), map = {speed: fmtX, bright: x => Math.round(x * 100) + '%', beat: x => x < .25 ? 'Off' : fmtX(x), sparkle: x => x < .02 ? 'None' : Math.round(x * 100) + '%', size: x => x < .85 ? 'Thinner' : x > 1.15 ? 'Thicker' : 'Normal'};
@@ -18259,11 +18828,12 @@ document.addEventListener('input', e => {
   if (t.id === 'fxq') { S.fxQ = t.value; S.fxShow = 40; const pos = t.selectionStart; renderedScreen = ''; t.blur(); render(); const n = $('#fxq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } return; }
   if (t.id === 'cueq') { S.cueQ = t.value; const pos = t.selectionStart; renderedScreen = ''; t.blur(); render(); const n = $('#cueq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } return; }
   if (t.dataset.amt && S.drive) { drvChanged(t.dataset.amt, t.closest('.knob')); return; }
-  if (t.id === 'lq') { S.q = t.value; S.show = 60; const pos = t.selectionStart; renderedScreen = ''; t.blur(); render(); const n = $('#lq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }
+  if (t.id === 'lq') { S.q = t.value; S.show = 120; const pos = t.selectionStart; renderedScreen = ''; t.blur(); render(); const n = $('#lq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }
 });
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.sl === 'sl-lbone') { clearTimeout(slT.lb); const x = +t.value, nm = (S.lbSheet || {}).name; lbSend(x).then(j => { if (j) toast(nm + ' at ' + x + '%'); }); return; }   // C14: core.js line 975
+  if (t.dataset.sw === 'bgw') { bgwSet(t.checked); toast(t.checked ? 'Calm background on' : 'Calm background off'); return; }
   if (t.dataset.sw === 'ldon') { ldSet(t.checked); toast(t.checked ? 'Live lights in the top bar' : 'The top bar is plain pink again'); return; }   // C12
   if (t.dataset.sw === 'shcam' || t.dataset.sw === 'shchar' || t.dataset.sw === 'shshuf') {   // the show switches: from show.js lines 105-107
     const k = {shcam: 'cameos', shchar: 'characters', shshuf: 'shuffle'}[t.dataset.sw], on = t.checked;
@@ -18453,7 +19023,7 @@ function geHomeBar() {
    top bar opens the guide at the section for the page you're on (guide.js open() with no section), and Help + All the features sit at the
    bottom of the side list and on More ---- */
 const geHelpKey = () => `<button class="k44 icon44 plain ge-help" data-ge="help" aria-label="Help for this page" title="Help for this page">${ic('guide')}</button>`;
-const geSideHelp = () => `<div class="gh">Help</div><button class="si" data-ge="help"><span class="sq">${ic('guide')}</span><span>Help for this page</span></button><button class="si" data-ge="features"><span class="sq">${ic('sparkle')}</span><span>All the features</span></button>`;
+const geSideHelp = () => `<div class="gh">Help</div><button class="si" style="${pcol('help')}" data-ge="help"><span class="sq">${ic('guide')}</span><span>Help for this page</span></button><button class="si" style="${pcol('features')}" data-ge="features"><span class="sq">${ic('sparkle')}</span><span>All the features</span></button>`;
 const geMoreHelp = () => `<div class="sect"><div class="sect-h">Help</div><div class="group"><button class="row nav" data-ge="help">${ic('guide')}<span class="grow">User guide<small>Opens at the part for the page you were on</small></span>${ic('chev','chev')}</button>
     <button class="row nav" data-ge="features">${ic('sparkle')}<span class="grow">All the features<small>Everything GlowBop does, in plain words</small></span>${ic('chev','chev')}</button></div></div>`;
 document.addEventListener('click', e => {
