@@ -16,6 +16,10 @@
   const toast = m => { try { window.GB && GB.toast(m); } catch (e) {} };
   // the demo is a Pro DJ install; /try/?home=1 shows it as Home DJ instead (the rail then has the gold PRO tour key)
   const PRO = !/[?&]home=1\b/.test(location.search);
+  // 🎄 Nov 29 (Graham: "we need to get a Christmas tree on here and have a whole Christmas tree area... even starting out on holiday tree and
+  // not vibes right away"): from Nov 15 to Jan 6 (or ?xmas=1) the demo opens on Holiday & tree, with the pretend tree already playing
+  const XMAS = (() => { const d = new Date(), m = d.getMonth(), day = d.getDate(); return (m === 10 && day >= 15) || m === 11 || (m === 0 && day <= 6); })() || /[?&]xmas=1\b/.test(location.search);
+  if (XMAS && !location.hash) history.replaceState(null, '', location.pathname + location.search + '#holiday');
   // things that need the laptop: answer with an error (the console shows it the usual way), then a friendly note on top
   const LAPTOP = what => { setTimeout(() => toast('💻 In the demo, ' + what + ' needs the GlowBop laptop app'), 60);
     return {status: 200, json: {error: 'In the demo, ' + what + ' needs the GlowBop laptop app'}}; };
@@ -882,7 +886,7 @@
   function lightsInfo() {
     const pts = DEVS.map(d => { const x = [], y = []; for (let r = 0; r < H; r++) for (let c = 0; c < 20; c++) { x.push(d.x0 + c); y.push(r); } return {id: d.id, x, y, group: 'g1'}; });
     return {layout: 'canvas', canvas: [W, H], https: '', locked: true, arrange: 'row', grid_shape: null, shape: null, lineup: LINEUP.on, mapping: false, points: pts,
-      groups: [{id: 'g1', name: 'Light Wall', w: W, h: H, layout: 'canvas', devices: DEVS.map(d => d.id)}, {id: 'g2', name: 'Bedroom', w: 64, h: 1, layout: 'canvas', devices: EXTRA.map(d => d.id)}],
+      groups: [{id: 'g1', name: 'Light Wall', w: W, h: H, layout: 'canvas', devices: DEVS.map(d => d.id)}, {id: 'g2', name: 'Bedroom', w: 64, h: 1, layout: 'canvas', devices: EXTRA.filter(d => !d.tree).map(d => d.id)}, {id: TREE_ROOM, name: 'Christmas tree', w: TW, h: TH, layout: 'canvas', devices: [TREE_ID]}],
       devices: DEVS.map(d => ({id: d.id, type: 'twinkly', brand: 'Twinkly', ip: '',   /* 🆕 Nov 26: no addresses on screen in the demo */ name: d.name, n: 420, enabled: DEV_ON[d.id] !== false, mapped: false, grid: true, connected: true,
         orient: {rot: 0, flip: false}, place: null, pos: [d.x0, 0], gw: 20, gh: H, is_grid: true, overlap_on: null, overlap: 'xy', overlap_at: 'center'})).concat(EXTRA.map(d => Object.assign({enabled: DEV_ON[d.id] !== false}, d)))};
   }
@@ -2444,6 +2448,42 @@
      vibe: null, layer: null, turn: false, rotate: 0, random: 0, rand_beats: 0, rand_fb: 30, look: 'sunny', made: 'wall', w: W, h: H},
     {id: 'g2', name: 'Bedroom', emoji: '💡', lights: 2, small: false, on: true, bright: 80, mode: 'calm', scene: 'sunset', motion: 'flow', dir: 'right', speed: 1,
      vibe: 'GlowTrails', layer: null, turn: false, rotate: 0, random: 3, rand_beats: 0, rand_fb: 30, look: 'sunny', made: '', w: 64, h: 1}];
+  // 🎄 Nov 29: a pretend 400-bulb Christmas tree (wrapped in a spiral from the bottom up, 14 turns), its own room and its own show
+  const TREE_ID = 'demo-tree-01', TREE_ROOM = 'tree-demo-tree-01', TN = 400, TW = 24, TH = 40;
+  EXTRA.push({id: TREE_ID, type: 'twinkly', brand: 'Twinkly', ip: '', name: 'Christmas tree', n: TN, mapped: true, grid: false, connected: true, orient: {rot: 0, flip: false},
+    place: null, pos: [0, 27], gw: TW, gh: TH, is_grid: false, drive: 'stream', max_bri: 100, tree: {mode: 'own', wall: false, ft: 7, shape: 'full', wrap: 'spiral_up'}});
+  ROOMS.push({id: TREE_ROOM, name: 'Christmas tree', emoji: '🎄', lights: 1, small: false, on: true, bright: 100, mode: 'show', scene: 'c_xmas', motion: 'flow', dir: 'right', speed: 1,
+    vibe: null, layer: null, turn: false, rotate: 0, random: 0, rand_beats: 0, rand_fb: 30, look: 'sunny', made: 'tree', w: TW, h: TH, tlook: 'auto'});
+  const TREE_MAP = (() => { const p = [], rc = [];   // each bulb: a spot on a cone (x, height, z) and the picture spot it shows (row, column)
+    for (let i = 0; i < TN; i++) { const t = i / (TN - 1), hh = Math.pow(t, .85), a = t * 14 * 2 * Math.PI, r = .42 * (1 - hh) + .015;
+      p.push([+(r * Math.sin(a)).toFixed(4), +(hh * 1.1).toFixed(4), +(r * Math.cos(a)).toFixed(4)]);
+      rc.push([+((1 - hh) * (TH - 1)).toFixed(2), +((((a / (2 * Math.PI)) % 1)) * TW).toFixed(2)]); }
+    return {p, rc}; })();
+  const TREE_FX = ['TreeSpiral', 'TreeCandyCane', 'TreeTwinkle', 'TreeSnow', 'TreeOrnaments', 'TreeLighthouse', 'TreeRainbowSwirl', 'TreeStar', 'TreeAurora', 'TreeHelix'];
+  const TREE_NAMES = {TreeSpiral: 'Spiral', TreeCandyCane: 'Candy cane', TreeTwinkle: 'Twinkle', TreeSnow: 'Snowfall', TreeOrnaments: 'Ornaments', TreeLighthouse: 'Lighthouse',
+    TreeRainbowSwirl: 'Rainbow swirl', TreeStar: 'Star climb', TreeAurora: 'Northern lights', TreeHelix: 'Helix'};
+  const TREE_T0 = wall(), treeNow = r => r.tlook && r.tlook !== 'auto' ? r.tlook : TREE_FX[Math.floor((wall() - TREE_T0) / 20) % 8];   // Auto: Spiral first, then a new Christmas look every 20 s
+  const thsv = (h, s, v) => { h = ((h % 1) + 1) % 1; const i = Math.floor(h * 6), f = h * 6 - i, p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s);
+    return [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [t, p, v], [v, p, q]][i % 6].map(x => x * 255); };
+  const T_RED = [255, 24, 40], T_GRN = [20, 210, 80], T_GOLD = [255, 190, 50], T_WHT = [255, 236, 200], T_BLU = [60, 120, 255];
+  const thash = (x, y, k) => { const v = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
+  function treePic(r, t) {   // the tree's picture: x = round the trunk (0..1), y = top (0) to bottom
+    const fx = treeNow(r), out = new Uint8Array(TW * TH * 3), bri = r.on ? (r.bright || 100) / 100 : 0, beat = Math.pow(1 - (beatPos % 1), 3);
+    for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) { const u = x / TW, v = y / (TH - 1), hgt = 1 - v; let c;
+      if (fx === 'TreeSpiral') { const k = ((u + hgt * 3 - t * .25) % 1 + 1) % 1; c = k < .33 ? T_RED : k < .66 ? T_GRN : T_GOLD; if (thash(x, y, Math.floor(t * 6)) > .93) c = T_WHT; }
+      else if (fx === 'TreeCandyCane') { const k = ((u * 2 + hgt * 4 - t * .5) % 1 + 1) % 1; c = k < .5 ? T_RED : T_WHT; }
+      else if (fx === 'TreeTwinkle') { const ph = thash(x, y, 1) * 6.28, lv = .35 + .65 * Math.max(0, Math.sin(t * (1.5 + thash(x, y, 2) * 2) + ph)); const base = [T_RED, T_GRN, T_GOLD, T_BLU, T_WHT][Math.floor(thash(x, y, 3) * 5)]; c = base.map(z => z * lv); }
+      else if (fx === 'TreeSnow') { const fall = (thash(x, 0, 4) + t * (.25 + thash(x, 1, 5) * .2)) % 1, d = Math.abs(v - fall); c = d < .05 ? T_WHT : [30, 70, 200].map(z => z * (.55 + .45 * hgt)); }
+      else if (fx === 'TreeOrnaments') { const orn = thash(Math.floor(x / 3), Math.floor(y / 4), 6) > .55 && x % 3 === 1 && y % 4 === 2; c = orn ? [T_RED, T_GOLD, T_BLU, T_WHT][Math.floor(thash(x, y, 7) * 4)].map(z => z * (.7 + .3 * beat)) : [10, 90, 30]; }
+      else if (fx === 'TreeLighthouse') { const d = Math.abs(((u - t * .3) % 1 + 1.5) % 1 - .5); c = d < .12 ? T_WHT : T_GOLD.map(z => z * .18); }
+      else if (fx === 'TreeRainbowSwirl') c = thsv(u + hgt * .8 - t * .15, 1, 1);
+      else if (fx === 'TreeStar') { const lvl = (t * .35) % 1.2; c = hgt < lvl ? T_GOLD.map(z => z * (.5 + .5 * thash(x, y, Math.floor(t * 8)))) : [20, 60, 30]; }
+      else if (fx === 'TreeAurora') c = thsv(.38 + .18 * Math.sin(u * 6.28 + t * .6) + .1 * Math.sin(hgt * 5 - t), .85, .5 + .5 * Math.sin(hgt * 4 + u * 6.28 * 2 - t * 1.3) ** 2);
+      else { const k = Math.sin((u * 2 + hgt * 2) * 6.28 - t * 2), w2 = Math.sin((u * 2 - hgt * 2) * 6.28 - t * 2); c = k > .7 ? T_RED : w2 > .7 ? T_GRN : [40, 25, 10]; }
+      if (y < 2 && Math.abs(u - .5) < .6) c = T_GOLD.map(z => z * (.75 + .25 * Math.sin(t * 3)));   // the star on top
+      const o = (y * TW + x) * 3; for (let k = 0; k < 3; k++) out[o + k] = clamp(c[k] * bri, 0, 255) | 0; }
+    return out;
+  }
   const V2S = {favs: [], noshuffle: [], hearts: {}, drive: {}, sign: [], ai: 0};
   const room = id => ROOMS.find(r => r.id === id);
   const roomOut = r => { const o = Object.assign({}, r); delete o.w; delete o.h; return o; };
@@ -2474,12 +2514,13 @@
   function roomFrame(r) {
     const t = now();
     if (r.id === 'g1' && r.mode !== 'calm') { const rgb = paint(); return {w: W, h: H, rgb: r.on ? rgb : '0'.repeat(rgb.length)}; }
+    if (r.made === 'tree' && !(r.mode === 'calm' && r.vibe)) return {w: TW, h: TH, rgb: hex(treePic(r, t))};   // 🎄 its own Christmas show (a vibe picked for it plays below)
     const w = r.h === 1 ? 64 : r.w, h = r.h;
     return {w, h, rgb: hex(calmPic(r, w, h, t))};
   }
   function roomsGroups() {
     return ROOMS.map(r => ({id: r.id, name: r.name, w: r.w, h: r.h, lights: r.lights, look: r.mode === 'calm' ? vibeName(r.vibe) || S.look : S.look, pinned: !!S.pinned,
-      effect: r.mode === 'calm' ? vibeName(r.vibe) : (lastSrc.label || S.effect), power: r.on, text: r.id === 'g1' ? TX.s.show : 'off', bright: r.bright, scene: null, mirror: null, layers: []}));
+      effect: r.made === 'tree' && !(r.mode === 'calm' && r.vibe) ? TREE_NAMES[treeNow(r)] : r.mode === 'calm' ? vibeName(r.vibe) : (lastSrc.label || S.effect), power: r.on, text: r.id === 'g1' ? TX.s.show : 'off', bright: r.bright, scene: null, mirror: null, layers: []}));
   }
   function lightPost(b) {
     if (b.all_off) { ROOMS.forEach(r => r.on = false); S.power = false; return {ok: true}; }
@@ -2500,7 +2541,8 @@
     return {ok: true};
   }
   function heartsInfo() {
-    const nowFx = {}; ROOMS.forEach(r => { const fx = r.mode === 'calm' ? r.vibe : (lastSrc.label || S.effect); nowFx[r.id] = {kind: r.made || 'wall', effect: fx, label: vibeName(fx) || fx, look: S.look, hearted: V2S.hearts[fx] ? 'm1' : null}; });
+    const nowFx = {}; ROOMS.forEach(r => { const tr = r.made === 'tree' && !(r.mode === 'calm' && r.vibe), fx = tr ? treeNow(r) : r.mode === 'calm' ? r.vibe : (lastSrc.label || S.effect);
+      nowFx[r.id] = {kind: r.made || 'wall', effect: fx, label: tr ? TREE_NAMES[fx] || fx : vibeName(fx) || fx, look: S.look, hearted: V2S.hearts[fx] ? 'm1' : null}; });
     const items = Object.keys(V2S.hearts).map(id => ({id, name: vibeName(id) || id, kind: 'wall'}));
     return {use_in_music: !!V2S.useHearts, n: {wall: items.length, tree: 0}, in_use: !!V2S.useHearts && items.length > 0, share: V2.hearts.share, now: nowFx, main: 'g1',
       mix: {id: 'm1', name: 'My hearts'}, items, active: 'm1', choices: V2.hearts.choices, mixes: [{id: 'm1', name: 'My hearts', n: {wall: items.length, tree: 0}, items}]};
@@ -2530,7 +2572,7 @@
     return 'In the demo a pretend assistant answers. On your laptop, Ask GlowBop changes looks, sets up your lights and answers questions about GlowBop. Try "make it a party".';
   }
   async function v2Handle(method, path, q, b) {
-    if (!/^\/api\/(brightlook$|light(\/frames|\/pics)?$|account|drive|hearts|mirror|ai\/|debug|sign|tree\/style|tree\/view|stage\/my|xl\/|f1\/|lights\/(scan|groups|hide|history|netcheck|netsetup|offshow|orient|overlap|reconnect)|layout\/(import|native)|status)/.test(path)) return null;
+    if (!/^\/api\/(brightlook$|light(\/frames|\/pics)?$|account|drive|hearts|mirror|ai\/|debug|sign|tree$|control$|tree\/style|tree\/view|stage\/my|xl\/|f1\/|lights\/(scan|groups|hide|history|netcheck|netsetup|offshow|orient|overlap|reconnect)|layout\/(import|native)|status)/.test(path)) return null;
     await ready; await v2ready;
     const J_ = o => ({json: o});
     if (path === '/api/status' && method === 'GET') return J_(Object.assign(status(), {lights_health: healthMock(), groups: roomsGroups(), global_layers: [], nomusic: {on: false}, light_limit: null, lights_down: [], lights_tune: []}));
@@ -2564,8 +2606,19 @@
     if (path === '/api/sign') return J_(method === 'GET' ? Object.assign({signs: V2S.sign, w: W, h: H, occ: null}, V2.sign) : {ok: true});
     if (path === '/api/sign/get') return J_({sign: null});
     if (path.startsWith('/api/sign')) return J_({ok: true});
-    if (path === '/api/tree/view') return J_({ok: true, trees: []});
-    if (path === '/api/tree/style') return J_({ok: true, style: {tree_show: 'looks', per: {}}});
+    if (path === '/api/tree/view') return J_({ok: true, trees: [{group: TREE_ROOM, id: TREE_ID, name: 'Christmas tree', p: TREE_MAP.p, rc: TREE_MAP.rc, how: 'measured'}]});
+    if (path === '/api/tree/style') { V2S.tstyle = V2S.tstyle || {tree_show: 'looks', per: {}, theme: 'classic', star: {color: 'gold', style: 'glow'}};
+      if (method !== 'GET' && b) Object.assign(V2S.tstyle, b);
+      return J_({ok: true, style: V2S.tstyle, fx: TREE_FX.map(id => ({id, name: TREE_NAMES[id]})), themes: {}, pw: TW, ph: TH}); }
+    if (path === '/api/tree') {
+      const tr = EXTRA.find(d => d.id === TREE_ID);
+      if (method === 'GET') return J_({ok: true, wraps: ['spiral_up', 'spiral_down', 'drops', 'zigzag'], shapes: {full: 'Full tree', skinny: 'Skinny tree', mega: 'Mega tree', wall: 'Wall tree'},
+        lights: [{id: TREE_ID, name: 'Christmas tree', type: 'twinkly', n: TN, kind: 'string', why: 'a string of 400, wrapped round the tree', tree: Object.assign({}, tr.tree), cols: null, has_map: true, twinkly: true, has_scan: false, pv: null}]});
+      if (b && b.set_mode) { tr.tree.mode = b.set_mode === 'own' ? 'own' : 'show'; tr.tree.wall = tr.tree.mode !== 'own'; return J_({ok: true}); }
+      if (b && b.ft) { tr.tree.ft = +b.ft || 7; return J_({ok: true}); }
+      return LAPTOP('measuring and wrapping a real tree'); }
+    if (path === '/api/control') { if (!b || !String(b.group || '').startsWith('tree-')) return null;   // only the tree's own look here; the wall's controls go on below
+      const r = room(TREE_ROOM); if ('lock_effect' in b) { r.tlook = b.lock_effect || 'auto'; r.mode = 'show'; r.vibe = null; } return J_({ok: true}); }
     if (path.startsWith('/api/stage/my')) return J_({ok: true, on: false});
     if (path === '/api/xl/status') return J_({ok: true, installed: false, running: false, watching: false, takeover: false, models: []});
     if (path.startsWith('/api/xl/') && method === 'GET') return J_({ok: true, items: [], list: []});
